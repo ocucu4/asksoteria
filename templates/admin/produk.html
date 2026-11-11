@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block judul %}Kelola produk{% endblock %}
+
+{% macro kolom(nama, label, jenis="text", petunjuk="", wajib=true) %}
+  <div class="kolom{% if galat.get(nama) %} kolom--galat{% endif %}">
+    <label class="kolom__label" for="{{ nama }}">{{ label }}{% if not wajib %} <span class="kolom__opsional">(opsional)</span>{% endif %}</label>
+    {% if petunjuk %}<p class="kolom__petunjuk" id="{{ nama }}-petunjuk">{{ petunjuk }}</p>{% endif %}
+    {% if jenis == "textarea" %}
+      <textarea class="kolom__isian" id="{{ nama }}" name="{{ nama }}" rows="3"
+                {% if wajib %}required{% endif %}
+                {% if galat.get(nama) %}aria-invalid="true" aria-describedby="{{ nama }}-galat"{% elif petunjuk %}aria-describedby="{{ nama }}-petunjuk"{% endif %}>{{ isian.get(nama) or '' }}</textarea>
+    {% else %}
+      <input class="kolom__isian" type="text" id="{{ nama }}" name="{{ nama }}"
+             value="{{ isian.get(nama) or '' }}" {% if wajib %}required{% endif %}
+             {% if galat.get(nama) %}aria-invalid="true" aria-describedby="{{ nama }}-galat"{% elif petunjuk %}aria-describedby="{{ nama }}-petunjuk"{% endif %}>
+    {% endif %}
+    {% if galat.get(nama) %}<p class="kolom__galat" id="{{ nama }}-galat">{{ galat[nama] }}</p>{% endif %}
+  </div>
+{% endmacro %}
+
+{% block isi %}
+<section class="admin">
+  <header class="halaman-kepala">
+    <h1>Kelola produk</h1>
+    <p>Produk berjenis "Dihitung dalam rekomendasi" dapat dihubungkan ke tujuan lewat halaman Aturan.</p>
+  </header>
+  {% include "admin/_tab.html" %}
+
+  <div class="tabel-gulir">
+    <table class="tabel tabel--admin">
+      <thead>
+        <tr>
+          <th scope="col">Kode</th>
+          <th scope="col">Nama produk</th>
+          <th scope="col">Bentuk</th>
+          <th scope="col">Jenis</th>
+          <th scope="col">Dipakai di aturan</th>
+          <th scope="col"><span class="sr-only">Aksi</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in daftar %}
+          <tr data-kode="{{ p.kode }}">
+            <td>{{ p.kode }}</td>
+            <td>{{ p.nama_produk }}</td>
+            <td>{{ p.bentuk }}</td>
+            <td>{{ jenis_produk[p.jenis] }}</td>
+            <td>{{ p.jumlah_aturan }}</td>
+            <td><a class="tombol tombol--sekunder tombol--kecil" href="{{ url_for('admin_produk', ubah=p.id_produk) }}#form-produk">Ubah<span class="sr-only"> {{ p.nama_produk }}</span></a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <section class="form-admin" id="form-produk" aria-labelledby="judul-form-produk">
+    <h2 id="judul-form-produk">{% if id_ubah %}Ubah produk {{ isian.get('kode', '') }}{% else %}Tambah produk baru{% endif %}</h2>
+    {% if galat %}
+      <p class="pesan pesan--galat" role="alert">Periksa kembali isian yang ditandai di bawah.</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('admin_produk') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if id_ubah %}<input type="hidden" name="id_produk" value="{{ id_ubah }}">{% endif %}
+      {{ kolom("nama_produk", "Nama produk") }}
+      {{ kolom("bentuk", "Bentuk", petunjuk="Contoh: Bubuk, Kapsul, Botol (cair).") }}
+      {{ kolom("deskripsi", "Deskripsi singkat", jenis="textarea",
+               petunjuk="Tulis singkat dan netral. Jangan menjanjikan hasil.") }}
+      <fieldset class="kolom{% if galat.get('jenis') %} kolom--galat{% endif %}">
+        <legend class="kolom__label">Jenis produk</legend>
+        {% for kunci, label in jenis_produk.items() %}
+          <label class="pilihan">
+            <input type="radio" name="jenis" value="{{ kunci }}" {% if isian.get('jenis') == kunci %}checked{% endif %}>
+            <span>{{ label }}</span>
+          </label>
+        {% endfor %}
+        {% if galat.get('jenis') %}<p class="kolom__galat">{{ galat['jenis'] }}</p>{% endif %}
+      </fieldset>
+      {{ kolom("foto", "Nama berkas foto", wajib=false,
+               petunjuk="Misalnya formula1.jpg. Berkasnya ditaruh di folder static/img. Kosongkan bila belum ada foto.") }}
+      <div class="form-admin__aksi">
+        <button type="submit" class="tombol tombol--utama">Simpan</button>
+        {% if id_ubah %}<a class="tombol tombol--sekunder" href="{{ url_for('admin_produk') }}">Batal</a>{% endif %}
+      </div>
+    </form>
+  </section>
+</section>
+{% endblock %}

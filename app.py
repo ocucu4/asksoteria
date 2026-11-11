@@ -93,6 +93,17 @@ PESAN_LUPA_TERKIRIM = ("Jika email terdaftar, tautan untuk mengatur ulang kata s
 PESAN_TAUTAN_TIDAK_VALID = "Tautan tidak valid atau sudah kedaluwarsa."
 SUBJEK_RESET = "Atur ulang kata sandi Ask Soteria"
 
+# Halaman admin (bagian 9.2 dan 9.4).
+PESAN_TERSIMPAN = "Berhasil disimpan."
+JENIS_PRODUK = {
+    "rekomendasi": "Dihitung dalam rekomendasi",
+    "tambahan": "Tambahan opsional (tidak dihitung)",
+    "info": "Informasi saja (tidak dihitung)",
+}
+PANJANG_MAKS = {"nama_produk": 100, "bentuk": 50, "deskripsi": 500, "nama_kebutuhan": 80}
+POLA_FOTO = re.compile(r"[A-Za-z0-9_.-]+\.(?:jpg|jpeg|png|webp)", re.IGNORECASE)
+FOLDER_FOTO = BASE_DIR / "static" / "img"
+
 NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus",
               "September", "Oktober", "November", "Desember"]
 
@@ -586,6 +597,77 @@ def daftar_riwayat_member(conn, id_pengguna):
 
 
 # ---------------------------------------------------------------------------
+# Admin: produk dan kebutuhan
+# ---------------------------------------------------------------------------
+
+def kode_berikutnya(conn, tabel, awalan):
+    """Kode otomatis berikutnya, mis. K09 setelah K08 (bagian 6.1).
+
+    tabel hanya diisi konstanta 'produk' atau 'kebutuhan' dari kode ini, bukan dari input.
+    """
+    angka = []
+    for (kode,) in conn.execute(f"SELECT kode FROM {tabel}"):
+        m = re.fullmatch(re.escape(awalan) + r"(\d+)", kode)
+        if m:
+            angka.append(int(m.group(1)))
+    return f"{awalan}{max(angka, default=0) + 1:02d}"
+
+
+def periksa_teks(form, nama, label, galat, wajib=True):
+    """Membaca isian teks, memeriksa wajib dan panjang maksimal, mencatat galat bila ada."""
+    nilai = " ".join(form.get(nama, "").split()) if nama != "deskripsi" else form.get(nama, "").strip()
+    if wajib and not nilai:
+        galat[nama] = f"{label} wajib diisi."
+    elif len(nilai) > PANJANG_MAKS[nama]:
+        galat[nama] = f"{label} paling banyak {PANJANG_MAKS[nama]} karakter."
+    return nilai
+
+
+def periksa_produk(conn, form, id_produk=None):
+    """Validasi form produk di server. Mengembalikan (data, galat)."""
+    galat = {}
+    data = {
+        "nama_produk": periksa_teks(form, "nama_produk", "Nama produk", galat),
+        "bentuk": periksa_teks(form, "bentuk", "Bentuk", galat),
+        "deskripsi": periksa_teks(form, "deskripsi", "Deskripsi", galat),
+        "jenis": form.get("jenis", ""),
+        "foto": form.get("foto", "").strip() or None,
+    }
+    if data["jenis"] not in JENIS_PRODUK:
+        galat["jenis"] = "Pilih salah satu jenis produk."
+    elif id_produk is not None and data["jenis"] != "rekomendasi":
+        dipakai = conn.execute("SELECT COUNT(*) FROM aturan WHERE id_produk = ?",
+                               (id_produk,)).fetchone()[0]
+        if dipakai:
+            galat["jenis"] = (f"Produk ini masih dipakai di {dipakai} aturan. Hapus aturannya dulu "
+                              "di halaman Aturan sebelum mengubah jenisnya.")
+    if data["foto"] is not None and (not POLA_FOTO.fullmatch(data["foto"])
+                                     or not (FOLDER_FOTO / data["foto"]).is_file()):
+        galat["foto"] = ("Berkas foto tidak ditemukan. Taruh berkas .jpg, .png, atau .webp di "
+                         "folder static/img, lalu tulis nama berkasnya saja.")
+    return data, galat
+
+
+def periksa_kebutuhan(conn, form, id_kebutuhan=None):
+    """Validasi form kebutuhan (tujuan) di server. Mengembalikan (data, galat)."""
+    galat = {}
+    nama = periksa_teks(form, "nama_kebutuhan", "Nama tujuan", galat)
+    if "nama_kebutuhan" not in galat and conn.execute(
+            "SELECT 1 FROM kebutuhan WHERE lower(nama_kebutuhan) = lower(?) "
+            "AND id_kebutuhan IS NOT ?", (nama, id_kebutuhan)).fetchone():
+        galat["nama_kebutuhan"] = "Tujuan dengan nama ini sudah ada."
+    return {"nama_kebutuhan": nama}, galat
+
+
+def ambil_id(nilai):
+    """Mengubah id dari form/URL menjadi int, atau None bila kosong atau tidak sah."""
+    try:
+        return int(nilai) if nilai not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+# ---------------------------------------------------------------------------
 # Aplikasi
 # ---------------------------------------------------------------------------
 
@@ -865,7 +947,95 @@ def create_app(config=None):
                              ("aturan", "aturan"), ("konsultasi", "konsultasi"),
                              ("member", "pengguna")):
             jumlah[kunci] = conn.execute(f"SELECT COUNT(*) FROM {tabel}").fetchone()[0]
-        return render_template("admin/dashboard.html", jumlah=jumlah)
+        return render_template("admin/dashboard.html", jumlah=jumlah,
+                               tab_aktif="admin_dashboard")
+
+    @app.route("/admin/produk", methods=["GET", "POST"])
+    @admin_required
+    def admin_produk():
+        """Daftar, tambah, dan ubah produk. Produk tidak dihapus (bagian 9.2)."""
+        conn = db.get_db()
+
+        def tampilkan(isian, galat, id_ubah=None, status=200):
+            daftar = conn.execute(
+                "SELECT p.*, (SELECT COUNT(*) FROM aturan a WHERE a.id_produk = p.id_produk) "
+                "AS jumlah_aturan FROM produk p ORDER BY p.kode").fetchall()
+            return render_template("admin/produk.html", daftar=daftar, isian=isian, galat=galat,
+                                   id_ubah=id_ubah, jenis_produk=JENIS_PRODUK,
+                                   tab_aktif="admin_produk"), status
+
+        if request.method == "GET":
+            id_ubah = ambil_id(request.args.get("ubah"))
+            if id_ubah is None:
+                return tampilkan({"jenis": "rekomendasi"}, {})
+            baris = conn.execute("SELECT * FROM produk WHERE id_produk = ?", (id_ubah,)).fetchone()
+            if baris is None:
+                abort(404)
+            return tampilkan(dict(baris), {}, id_ubah)
+
+        id_ubah = ambil_id(request.form.get("id_produk"))
+        if id_ubah is not None and conn.execute(
+                "SELECT 1 FROM produk WHERE id_produk = ?", (id_ubah,)).fetchone() is None:
+            abort(404)
+        data, galat = periksa_produk(conn, request.form, id_ubah)
+        if galat:
+            return tampilkan({**data, "foto": request.form.get("foto", "")}, galat, id_ubah, 400)
+        with conn:
+            if id_ubah is None:
+                conn.execute(
+                    "INSERT INTO produk (kode, nama_produk, bentuk, deskripsi, jenis, foto) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (kode_berikutnya(conn, "produk", "P"), data["nama_produk"], data["bentuk"],
+                     data["deskripsi"], data["jenis"], data["foto"]))
+            else:
+                conn.execute(
+                    "UPDATE produk SET nama_produk = ?, bentuk = ?, deskripsi = ?, jenis = ?, "
+                    "foto = ? WHERE id_produk = ?",
+                    (data["nama_produk"], data["bentuk"], data["deskripsi"], data["jenis"],
+                     data["foto"], id_ubah))
+        flash(PESAN_TERSIMPAN, "berhasil")
+        return redirect(url_for("admin_produk"))
+
+    @app.route("/admin/kebutuhan", methods=["GET", "POST"])
+    @admin_required
+    def admin_kebutuhan():
+        """Daftar, tambah, dan ubah kebutuhan (tujuan). Kode baru dibuat otomatis."""
+        conn = db.get_db()
+
+        def tampilkan(isian, galat, id_ubah=None, status=200):
+            daftar = conn.execute(
+                "SELECT k.*, (SELECT COUNT(*) FROM aturan a WHERE a.id_kebutuhan = k.id_kebutuhan) "
+                "AS jumlah_aturan FROM kebutuhan k ORDER BY k.kode").fetchall()
+            return render_template("admin/kebutuhan.html", daftar=daftar, isian=isian,
+                                   galat=galat, id_ubah=id_ubah,
+                                   tab_aktif="admin_kebutuhan"), status
+
+        if request.method == "GET":
+            id_ubah = ambil_id(request.args.get("ubah"))
+            if id_ubah is None:
+                return tampilkan({}, {})
+            baris = conn.execute("SELECT * FROM kebutuhan WHERE id_kebutuhan = ?",
+                                 (id_ubah,)).fetchone()
+            if baris is None:
+                abort(404)
+            return tampilkan(dict(baris), {}, id_ubah)
+
+        id_ubah = ambil_id(request.form.get("id_kebutuhan"))
+        if id_ubah is not None and conn.execute(
+                "SELECT 1 FROM kebutuhan WHERE id_kebutuhan = ?", (id_ubah,)).fetchone() is None:
+            abort(404)
+        data, galat = periksa_kebutuhan(conn, request.form, id_ubah)
+        if galat:
+            return tampilkan(data, galat, id_ubah, 400)
+        with conn:
+            if id_ubah is None:
+                conn.execute("INSERT INTO kebutuhan (kode, nama_kebutuhan) VALUES (?, ?)",
+                             (kode_berikutnya(conn, "kebutuhan", "K"), data["nama_kebutuhan"]))
+            else:
+                conn.execute("UPDATE kebutuhan SET nama_kebutuhan = ? WHERE id_kebutuhan = ?",
+                             (data["nama_kebutuhan"], id_ubah))
+        flash(PESAN_TERSIMPAN, "berhasil")
+        return redirect(url_for("admin_kebutuhan"))
 
     @app.get("/riwayat")
     @member_required

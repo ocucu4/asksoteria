@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block judul %}Kelola tujuan{% endblock %}
+{% block isi %}
+<section class="admin">
+  <header class="halaman-kepala">
+    <h1>Kelola tujuan (kebutuhan)</h1>
+    <p>Tujuan adalah pilihan yang dilihat pelanggan di halaman konsultasi. Kode tujuan baru dibuat otomatis.</p>
+  </header>
+  {% include "admin/_tab.html" %}
+
+  <div class="tabel-gulir">
+    <table class="tabel tabel--admin">
+      <thead>
+        <tr>
+          <th scope="col">Kode</th>
+          <th scope="col">Nama tujuan</th>
+          <th scope="col">Jumlah aturan</th>
+          <th scope="col"><span class="sr-only">Aksi</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for k in daftar %}
+          <tr data-kode="{{ k.kode }}">
+            <td>{{ k.kode }}</td>
+            <td>{{ k.nama_kebutuhan }}</td>
+            <td>{{ k.jumlah_aturan }}{% if not k.jumlah_aturan %} <span class="catatan">(belum ada aturan, belum menghasilkan rekomendasi)</span>{% endif %}</td>
+            <td><a class="tombol tombol--sekunder tombol--kecil" href="{{ url_for('admin_kebutuhan', ubah=k.id_kebutuhan) }}#form-kebutuhan">Ubah<span class="sr-only"> {{ k.nama_kebutuhan }}</span></a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <section class="form-admin" id="form-kebutuhan" aria-labelledby="judul-form-kebutuhan">
+    <h2 id="judul-form-kebutuhan">{% if id_ubah %}Ubah tujuan {{ isian.get('kode', '') }}{% else %}Tambah tujuan baru{% endif %}</h2>
+    <form method="post" action="{{ url_for('admin_kebutuhan') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if id_ubah %}<input type="hidden" name="id_kebutuhan" value="{{ id_ubah }}">{% endif %}
+      <div class="kolom{% if galat.get('nama_kebutuhan') %} kolom--galat{% endif %}">
+        <label class="kolom__label" for="nama_kebutuhan">Nama tujuan</label>
+        <p class="kolom__petunjuk" id="nama_kebutuhan-petunjuk">Contoh: Menambah energi.</p>
+        <input class="kolom__isian" type="text" id="nama_kebutuhan" name="nama_kebutuhan"
+               value="{{ isian.get('nama_kebutuhan') or '' }}" required
+               {% if galat.get('nama_kebutuhan') %}aria-invalid="true" aria-describedby="nama_kebutuhan-galat"{% else %}aria-describedby="nama_kebutuhan-petunjuk"{% endif %}>
+        {% if galat.get('nama_kebutuhan') %}<p class="kolom__galat" id="nama_kebutuhan-galat">{{ galat['nama_kebutuhan'] }}</p>{% endif %}
+      </div>
+      <div class="form-admin__aksi">
+        <button type="submit" class="tombol tombol--utama">Simpan</button>
+        {% if id_ubah %}<a class="tombol tombol--sekunder" href="{{ url_for('admin_kebutuhan') }}">Batal</a>{% endif %}
+      </div>
+    </form>
+  </section>
+</section>
+{% endblock %}
