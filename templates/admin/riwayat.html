@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block judul %}Riwayat konsultasi{% endblock %}
 {% block isi %}
 <section class="admin{% if detail %} hasil{% endif %}">
   {% if detail %}
     <header class="halaman-kepala">
-      <p class="halaman-kepala__kembali"><a href="{{ url_for('admin_riwayat') }}">Kembali ke riwayat</a></p>
+      <p class="halaman-kepala__kembali"><a href="{{ url_for('admin_riwayat') }}">{{ ikon('panah-kiri', 'ikon--kecil') }}Kembali ke riwayat</a></p>
       <h1>Konsultasi {{ detail.tanggal|tanggal }}</h1>
       <p>Pemilik: {{ detail.username or "Tamu" }}</p>
     </header>
@@ -17,7 +18,7 @@
     </header>
     {% include "admin/_tab.html" %}
     {% if daftar %}
-      <div class="tabel-gulir">
+      <div class="tabel-gulir" tabindex="0" role="region" aria-label="Tabel riwayat konsultasi">
         <table class="tabel tabel--admin">
           <thead>
             <tr>
@@ -48,7 +49,7 @@
         </table>
       </div>
     {% else %}
-      <p class="pesan pesan--info">Belum ada konsultasi.</p>
+      <p class="pesan pesan--info">{{ ikon('info') }}<span>Belum ada konsultasi.</span></p>
     {% endif %}
   {% endif %}
 </section>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block judul %}Daftar{% endblock %}
 
 {% macro kolom(nama, label, jenis="text", wajib=true, autocomplete="", petunjuk="") %}
@@ -11,7 +12,10 @@
            {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
            {% if galat.get(nama) %}aria-invalid="true" aria-describedby="{{ nama }}-galat"
            {% elif petunjuk %}aria-describedby="{{ nama }}-petunjuk"{% endif %}>
-    {% if galat.get(nama) %}<p class="kolom__galat" id="{{ nama }}-galat">{{ galat[nama] }}</p>{% endif %}
+    {% if jenis == "password" and nama == "password" %}
+      <button type="button" class="tombol-sandi" data-tampilkan-sandi="{{ nama }}" aria-controls="{{ nama }}" aria-pressed="false" hidden>{{ ikon('mata', 'ikon--kecil') }}<span data-teks>Tampilkan kata sandi</span></button>
+    {% endif %}
+    {% if galat.get(nama) %}<p class="kolom__galat" id="{{ nama }}-galat">{{ ikon('seru', 'ikon--kecil') }}<span>{{ galat[nama] }}</span></p>{% endif %}
   </div>
 {% endmacro %}
 
@@ -23,7 +27,7 @@
   </header>
 
   {% if galat %}
-    <p class="pesan pesan--galat" role="alert">Periksa kembali isian yang ditandai di bawah.</p>
+    <p class="pesan pesan--galat" role="alert">{{ ikon('seru') }}<span>Periksa kembali isian yang ditandai di bawah.</span></p>
   {% endif %}
 
   <form method="post" action="{{ url_for('daftar') }}" class="form-akun__form" novalidate>
@@ -45,7 +49,7 @@
                {% if galat.get('setuju') %}aria-invalid="true" aria-describedby="setuju-galat"{% endif %}>
         <span>{{ teks_persetujuan }}</span>
       </label>
-      {% if galat.get('setuju') %}<p class="kolom__galat" id="setuju-galat">{{ galat['setuju'] }}</p>{% endif %}
+      {% if galat.get('setuju') %}<p class="kolom__galat" id="setuju-galat">{{ ikon('seru', 'ikon--kecil') }}<span>{{ galat['setuju'] }}</span></p>{% endif %}
     </div>
 
     <button type="submit" class="tombol tombol--utama">Daftar</button>

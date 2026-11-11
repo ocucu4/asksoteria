@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block judul %}Riwayat Saya{% endblock %}
 {% block isi %}
 {% if detail %}
   <section class="hasil riwayat-detail">
     <header class="halaman-kepala">
-      <p class="halaman-kepala__kembali"><a href="{{ url_for('riwayat') }}">Kembali ke Riwayat Saya</a></p>
+      <p class="halaman-kepala__kembali"><a href="{{ url_for('riwayat') }}">{{ ikon('panah-kiri', 'ikon--kecil') }}Kembali ke Riwayat Saya</a></p>
       <h1>Konsultasi {{ detail.tanggal|tanggal }}</h1>
       <p>Hasil di bawah ini sama seperti saat konsultasi dilakukan.</p>
     </header>
@@ -35,9 +36,9 @@
         {% endfor %}
       </ul>
     {% else %}
-      <p class="pesan pesan--info">Belum ada konsultasi. Hasil konsultasi Anda akan tersimpan di sini.</p>
+      <p class="pesan pesan--info">{{ ikon('info') }}<span>Belum ada konsultasi. Hasil konsultasi Anda akan tersimpan di sini.</span></p>
     {% endif %}
-    <p><a class="tombol tombol--utama" href="{{ url_for('konsultasi') }}">Mulai konsultasi</a></p>
+    <p><a class="tombol tombol--utama" href="{{ url_for('konsultasi') }}">Mulai konsultasi{{ ikon('panah-kanan') }}</a></p>
   </section>
 {% endif %}
 {% endblock %}

@@ -1,16 +1,17 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block judul %}Atur ulang kata sandi{% endblock %}
 {% block isi %}
 <section class="form-akun">
   <header class="halaman-kepala">
     <h1>Atur ulang kata sandi</h1>
+    {% if valid %}<p>Buat kata sandi baru untuk akun Anda (minimal 8 karakter).</p>{% endif %}
   </header>
 
   {% if not valid %}
-    <p class="pesan pesan--galat" role="alert">{{ galat }}</p>
+    <p class="pesan pesan--galat" role="alert">{{ ikon('seru') }}<span>{{ galat }}</span></p>
     <p><a class="tombol tombol--sekunder" href="{{ url_for('lupa_sandi') }}">Minta tautan baru</a></p>
   {% else %}
-    <p>Buat kata sandi baru untuk akun Anda (minimal 8 karakter).</p>
     <form method="post" action="{{ url_for('reset_sandi', token=token) }}" class="form-akun__form" novalidate>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="kolom{% if galat %} kolom--galat{% endif %}">
@@ -18,7 +19,8 @@
         <input class="kolom__isian" type="password" id="password" name="password" required
                autocomplete="new-password"
                {% if galat %}aria-invalid="true" aria-describedby="password-galat"{% endif %}>
-        {% if galat %}<p class="kolom__galat" id="password-galat">{{ galat }}</p>{% endif %}
+        <button type="button" class="tombol-sandi" data-tampilkan-sandi="password" aria-controls="password" aria-pressed="false" hidden>{{ ikon('mata', 'ikon--kecil') }}<span data-teks>Tampilkan kata sandi</span></button>
+        {% if galat %}<p class="kolom__galat" id="password-galat">{{ ikon('seru', 'ikon--kecil') }}<span>{{ galat }}</span></p>{% endif %}
       </div>
       <div class="kolom">
         <label class="kolom__label" for="konfirmasi">Ulangi kata sandi baru</label>

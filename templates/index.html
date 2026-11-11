@@ -1,13 +1,16 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block judul %}Beranda{% endblock %}
 {% block isi %}
 <section class="hero">
+  {{ ikon('daun', 'hero__motif') }}
+  <p class="hero__pengantar">Konsultasi produk nutrisi · Jayapura</p>
   <h1>Temukan produk nutrisi yang sesuai dengan tujuan hidup sehat Anda</h1>
   <p>Pilih tujuan Anda dan seberapa besar kebutuhannya. Ask Soteria menghitung tingkat kecocokan
     setiap produk Rumah Sehat Soteria berdasarkan pengalaman pemilik toko.</p>
   <div class="hero__aksi">
     {% if member %}
-      <a class="tombol tombol--utama" href="{{ url_for('konsultasi') }}">Mulai konsultasi</a>
+      <a class="tombol tombol--utama" href="{{ url_for('konsultasi') }}">Mulai konsultasi{{ ikon('panah-kanan') }}</a>
       <a class="tombol tombol--sekunder" href="{{ url_for('riwayat') }}">Riwayat Saya</a>
     {% else %}
       <a class="tombol tombol--utama" href="{{ url_for('daftar') }}">Daftar</a>
@@ -34,6 +37,7 @@
 </section>
 
 <aside class="peringatan" aria-label="Peringatan">
+  {{ ikon('info') }}
   <p>{{ peringatan_singkat }}</p>
 </aside>
 {% endblock %}

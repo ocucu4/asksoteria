@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block judul %}Tentang{% endblock %}
 {% block isi %}
 <article class="tentang prosa">
@@ -43,6 +44,7 @@
   </section>
 
   <aside class="peringatan" aria-label="Peringatan">
+    {{ ikon('info') }}
     <p>{{ peringatan_singkat }}</p>
   </aside>
 </article>

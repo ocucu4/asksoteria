@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block judul %}Daftar member{% endblock %}
 {% block isi %}
 <section class="admin">
@@ -9,7 +10,7 @@
   </header>
   {% include "admin/_tab.html" %}
   {% if daftar %}
-    <div class="tabel-gulir">
+    <div class="tabel-gulir" tabindex="0" role="region" aria-label="Tabel member">
       <table class="tabel tabel--admin">
         <thead>
           <tr>
@@ -36,7 +37,7 @@
       </table>
     </div>
   {% else %}
-    <p class="pesan pesan--info">Belum ada member.</p>
+    <p class="pesan pesan--info">{{ ikon('info') }}<span>Belum ada member.</span></p>
   {% endif %}
 </section>
 {% endblock %}

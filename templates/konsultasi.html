@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block judul %}Konsultasi{% endblock %}
 {% block isi %}
 <section class="konsultasi">
@@ -12,7 +13,7 @@
   {% endif %}
 
   {% if galat %}
-    <p class="pesan pesan--galat" role="alert">{{ galat }}</p>
+    <p class="pesan pesan--galat" role="alert">{{ ikon('seru') }}<span>{{ galat }}</span></p>
   {% endif %}
 
   <form class="form-konsultasi" method="post" action="{{ url_for('hasil') }}">
@@ -25,24 +26,30 @@
           <label class="kartu-kebutuhan__pilih">
             <input type="checkbox" name="kebutuhan" value="{{ k.kode }}"
                    class="kartu-kebutuhan__centang"{% if dipilih %} checked{% endif %}>
+            <span class="kartu-kebutuhan__tanda" aria-hidden="true">{{ ikon('centang') }}</span>
             <span class="kartu-kebutuhan__nama">{{ k.nama_kebutuhan }}</span>
           </label>
           <fieldset class="tingkat">
-            <legend class="tingkat__judul">Seberapa butuh untuk {{ k.nama_kebutuhan }}?</legend>
-            {% for kunci, label in tingkat_form.items() %}
-              <label class="tingkat__opsi">
-                <input type="radio" name="tingkat_{{ k.kode }}" value="{{ kunci }}"
-                       {% if kunci == tingkat_aktif %}checked{% endif %}>
-                <span>{{ label }}</span>
-              </label>
-            {% endfor %}
+            <legend class="tingkat__judul">Seberapa butuh<span class="sr-only"> untuk {{ k.nama_kebutuhan }}</span>?</legend>
+            <div class="segmen">
+              {% for kunci, label in tingkat_form.items() %}
+                <label class="segmen__opsi">
+                  <input type="radio" name="tingkat_{{ k.kode }}" value="{{ kunci }}"
+                         {% if kunci == tingkat_aktif %}checked{% endif %}>
+                  <span>{{ label }}</span>
+                </label>
+              {% endfor %}
+            </div>
           </fieldset>
         </div>
       {% endfor %}
     </div>
 
     <div class="form-konsultasi__aksi">
-      <button type="submit" class="tombol tombol--utama">Lihat Rekomendasi</button>
+      <p class="form-konsultasi__jumlah" data-jumlah-pilihan aria-live="polite">
+        {%- if terpilih %}{{ terpilih|length }} tujuan dipilih{% else %}Belum ada tujuan dipilih{% endif -%}
+      </p>
+      <button type="submit" class="tombol tombol--utama" data-tombol-rekomendasi>Lihat Rekomendasi{{ ikon('panah-kanan') }}</button>
     </div>
   </form>
 </section>

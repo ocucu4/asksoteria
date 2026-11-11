@@ -1,4 +1,5 @@
-{# Isi hasil konsultasi dari data tersimpan. Dipakai hasil.html dan riwayat.html. #}
+{# Isi hasil konsultasi dari data tersimpan. Dipakai hasil.html, riwayat.html, dan admin/riwayat.html. #}
+{% from "_ikon.html" import ikon %}
 <section class="ringkasan-pilihan" aria-labelledby="judul-ringkasan">
   <h2 id="judul-ringkasan" class="ringkasan-pilihan__judul">{{ judul_pilihan or "Pilihan Anda" }}</h2>
   <ul class="daftar-chip">
@@ -12,7 +13,7 @@
   <ol class="daftar-hasil">
     {% for k in kartu %}
       <li class="kartu-hasil{% if loop.first %} kartu-hasil--teratas{% endif %}" data-kode="{{ k.kode }}">
-        {% if loop.first %}<p class="kartu-hasil__penanda">Paling sesuai</p>{% endif %}
+        {% if loop.first %}<p class="kartu-hasil__penanda">{{ ikon('daun', 'ikon--kecil') }}Paling sesuai</p>{% endif %}
         <div class="kartu-hasil__foto" aria-hidden="true">
           {% if k.foto %}
             <img src="{{ url_for('static', filename='img/' ~ k.foto) }}" alt="">
@@ -29,7 +30,7 @@
             <span class="kartu-hasil__persen">{{ k.persen|persen }}%</span>
             <span class="label label--{{ k.label|lower|replace(' ', '-') }}">{{ k.label }}</span>
           </p>
-          <div class="meter" aria-hidden="true">
+          <div class="meter meter--{{ k.label|lower|replace(' ', '-') }}" aria-hidden="true">
             <span class="meter__isi" style="--persen: {{ k.persen }}%"></span>
           </div>
           <p class="kartu-hasil__alasan">Cocok untuk: {{ k.alasan|join(', ') }}</p>
@@ -38,11 +39,12 @@
     {% endfor %}
   </ol>
 {% else %}
-  <p class="pesan pesan--info">{{ pesan_kosong }}</p>
+  <p class="pesan pesan--info">{{ ikon('info') }}<span>{{ pesan_kosong }}</span></p>
 {% endif %}
 
 {% if tampil_ppp %}
   <aside class="tambahan-opsional" aria-label="Tambahan opsional">
+    {{ ikon('info') }}
     <p>{{ teks_ppp }}</p>
   </aside>
 {% endif %}
@@ -62,7 +64,7 @@
       {% for p in kartu %}
         <section class="perhitungan__produk" data-kode="{{ p.kode }}">
           <h3 class="perhitungan__nama">{{ p.nama }}</h3>
-          <div class="tabel-gulir">
+          <div class="tabel-gulir" tabindex="0" role="region" aria-label="Tabel perhitungan {{ p.nama }}">
             <table class="tabel tabel--angka">
               <thead>
                 <tr>
@@ -101,5 +103,6 @@
 {% endif %}
 
 <aside class="peringatan" aria-label="Peringatan">
+  {{ ikon('info') }}
   <p><strong>Penting:</strong> {{ peringatan_penuh }}</p>
 </aside>

@@ -1,13 +1,15 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block judul %}Masuk{% endblock %}
 {% block isi %}
 <section class="form-akun">
   <header class="halaman-kepala">
     <h1>Masuk sebagai member</h1>
+    <p>Hasil konsultasi Anda tersimpan di Riwayat Saya.</p>
   </header>
 
   {% if galat %}
-    <p class="pesan pesan--galat" role="alert">{{ galat }}</p>
+    <p class="pesan pesan--galat" role="alert">{{ ikon('seru') }}<span>{{ galat }}</span></p>
   {% endif %}
 
   <form method="post" action="{{ url_for('masuk') }}" class="form-akun__form">
@@ -21,6 +23,7 @@
       <label class="kolom__label" for="password">Kata sandi</label>
       <input class="kolom__isian" type="password" id="password" name="password"
              required autocomplete="current-password">
+      <button type="button" class="tombol-sandi" data-tampilkan-sandi="password" aria-controls="password" aria-pressed="false" hidden>{{ ikon('mata', 'ikon--kecil') }}<span data-teks>Tampilkan kata sandi</span></button>
     </div>
     <button type="submit" class="tombol tombol--utama">Masuk</button>
   </form>

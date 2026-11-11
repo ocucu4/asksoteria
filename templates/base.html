@@ -1,53 +1,70 @@
+{% from "_ikon.html" import ikon %}
+{#- Tautan menu; menandai halaman aktif dengan aria-current. -#}
+{% macro tautan_menu(endpoint, label) -%}
+  <li><a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a></li>
+{%- endmacro %}
+{#- Isi menu sesuai peran (admin, member, tamu, atau belum memilih). Dipakai menu lebar dan menu ponsel. -#}
+{% macro isi_menu() %}
+  <ul class="menu__daftar">
+    {% if admin %}
+      <li class="menu__sapaan">Admin: {{ admin.username }}</li>
+      {{ tautan_menu('admin_dashboard', 'Halaman admin') }}
+      <li>
+        <form method="post" action="{{ url_for('admin_logout') }}" class="menu__keluar">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="tautan-tombol">{{ ikon('keluar', 'ikon--kecil') }}Keluar admin</button>
+        </form>
+      </li>
+    {% elif member %}
+      <li class="menu__sapaan">Halo, {{ member.nama_tampilan or member.username }}</li>
+      {{ tautan_menu('konsultasi', 'Konsultasi') }}
+      {{ tautan_menu('produk', 'Produk') }}
+      {{ tautan_menu('riwayat', 'Riwayat Saya') }}
+      <li>
+        <form method="post" action="{{ url_for('keluar') }}" class="menu__keluar">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="tautan-tombol">{{ ikon('keluar', 'ikon--kecil') }}Keluar</button>
+        </form>
+      </li>
+    {% elif tamu %}
+      <li class="menu__sisa">Tamu · sisa {{ sisa_tamu }} dari {{ batas_tamu }}</li>
+      {{ tautan_menu('konsultasi', 'Konsultasi') }}
+      {{ tautan_menu('produk', 'Produk') }}
+      {{ tautan_menu('daftar', 'Daftar') }}
+      {{ tautan_menu('masuk', 'Masuk') }}
+    {% else %}
+      {{ tautan_menu('masuk', 'Masuk') }}
+      {{ tautan_menu('daftar', 'Daftar') }}
+    {% endif %}
+  </ul>
+{% endmacro %}
 <!doctype html>
 <html lang="id">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block judul %}Ask Soteria{% endblock %} · Ask Soteria</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body>
   <a class="lewati" href="#konten">Lewati ke konten</a>
   <header class="nav">
     <div class="wadah nav__isi">
       <a class="wordmark" href="{{ url_for('beranda') }}">
-        <span class="wordmark__nama">Ask Soteria</span>
+        <span class="wordmark__nama">{{ ikon('daun') }}Ask Soteria</span>
         <span class="wordmark__sub">oleh Rumah Sehat Soteria</span>
       </a>
-      <nav class="menu" aria-label="Menu utama">
-        <ul class="menu__daftar">
-          {% if admin %}
-            <li class="menu__sapaan">Admin: {{ admin.username }}</li>
-            <li><a href="{{ url_for('admin_dashboard') }}">Halaman admin</a></li>
-            <li>
-              <form method="post" action="{{ url_for('admin_logout') }}" class="menu__keluar">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="tautan-tombol">Keluar admin</button>
-              </form>
-            </li>
-          {% elif member %}
-            <li class="menu__sapaan">Halo, {{ member.nama_tampilan or member.username }}</li>
-            <li><a href="{{ url_for('konsultasi') }}">Konsultasi</a></li>
-            <li><a href="{{ url_for('produk') }}">Produk</a></li>
-            <li><a href="{{ url_for('riwayat') }}">Riwayat Saya</a></li>
-            <li>
-              <form method="post" action="{{ url_for('keluar') }}" class="menu__keluar">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="tautan-tombol">Keluar</button>
-              </form>
-            </li>
-          {% elif tamu %}
-            <li class="menu__sisa">Tamu · sisa {{ sisa_tamu }} dari {{ batas_tamu }}</li>
-            <li><a href="{{ url_for('konsultasi') }}">Konsultasi</a></li>
-            <li><a href="{{ url_for('produk') }}">Produk</a></li>
-            <li><a href="{{ url_for('daftar') }}">Daftar</a></li>
-            <li><a href="{{ url_for('masuk') }}">Masuk</a></li>
-          {% else %}
-            <li><a href="{{ url_for('masuk') }}">Masuk</a></li>
-            <li><a href="{{ url_for('daftar') }}">Daftar</a></li>
-          {% endif %}
-        </ul>
+      <nav class="menu menu--lebar" aria-label="Menu utama">
+        {{ isi_menu() }}
       </nav>
+      <details class="menu-hp">
+        <summary class="menu-hp__tombol">{{ ikon('menu', 'ikon--menu') }}{{ ikon('tutup', 'ikon--tutup') }}<span>Menu</span></summary>
+        <nav class="menu-hp__panel" aria-label="Menu utama">
+          {{ isi_menu() }}
+        </nav>
+      </details>
     </div>
   </header>
 
@@ -56,7 +73,7 @@
       {% if pesan %}
         <div class="flash-daftar">
           {% for kategori, teks in pesan %}
-            <p class="flash flash--{{ kategori }}" role="status">{{ teks }}</p>
+            <p class="flash flash--{{ kategori }}" role="status">{{ ikon('centang' if kategori == 'berhasil' else 'info') }}<span>{{ teks }}</span></p>
           {% endfor %}
         </div>
       {% endif %}
@@ -66,7 +83,7 @@
 
   <footer class="kaki">
     <div class="wadah kaki__isi">
-      <p><strong>Ask Soteria</strong> v{{ versi }}</p>
+      <p><span class="kaki__nama">Ask Soteria</span> <span class="kaki__versi">v{{ versi }}</span></p>
       <p>{{ peringatan_singkat }}</p>
       <p><a href="{{ url_for('tentang') }}">Tentang aplikasi</a></p>
     </div>

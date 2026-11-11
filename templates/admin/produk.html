@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block judul %}Kelola produk{% endblock %}
 
 {% macro kolom(nama, label, jenis="text", petunjuk="", wajib=true) %}
@@ -26,7 +27,7 @@
   </header>
   {% include "admin/_tab.html" %}
 
-  <div class="tabel-gulir">
+  <div class="tabel-gulir" tabindex="0" role="region" aria-label="Tabel produk">
     <table class="tabel tabel--admin">
       <thead>
         <tr>
@@ -46,7 +47,7 @@
             <td>{{ p.bentuk }}</td>
             <td>{{ jenis_produk[p.jenis] }}</td>
             <td>{{ p.jumlah_aturan }}</td>
-            <td><a class="tombol tombol--sekunder tombol--kecil" href="{{ url_for('admin_produk', ubah=p.id_produk) }}#form-produk">Ubah<span class="sr-only"> {{ p.nama_produk }}</span></a></td>
+            <td><a class="tombol tombol--sekunder tombol--kecil" href="{{ url_for('admin_produk', ubah=p.id_produk) }}#form-produk">{{ ikon('ubah', 'ikon--kecil') }}Ubah<span class="sr-only"> {{ p.nama_produk }}</span></a></td>
           </tr>
         {% endfor %}
       </tbody>
@@ -56,7 +57,7 @@
   <section class="form-admin" id="form-produk" aria-labelledby="judul-form-produk">
     <h2 id="judul-form-produk">{% if id_ubah %}Ubah produk {{ isian.get('kode', '') }}{% else %}Tambah produk baru{% endif %}</h2>
     {% if galat %}
-      <p class="pesan pesan--galat" role="alert">Periksa kembali isian yang ditandai di bawah.</p>
+      <p class="pesan pesan--galat" role="alert">{{ ikon('seru') }}<span>Periksa kembali isian yang ditandai di bawah.</span></p>
     {% endif %}
     <form method="post" action="{{ url_for('admin_produk') }}" novalidate>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

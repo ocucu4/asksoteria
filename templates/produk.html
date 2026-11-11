@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block judul %}Daftar produk{% endblock %}
 {% block isi %}
 <section class="produk">
@@ -29,7 +30,7 @@
             <p class="kartu-produk__catatan">{{ info_rasa_f1 }}</p>
           {% endif %}
           {% if p.jenis == 'info' %}
-            <p class="pesan pesan--peringatan kartu-produk__peringatan">{{ peringatan_produk_info }}</p>
+            <p class="pesan pesan--peringatan kartu-produk__peringatan">{{ ikon('info', 'ikon--kecil') }}<span>{{ peringatan_produk_info }}</span></p>
           {% endif %}
         </div>
       </li>
@@ -37,6 +38,7 @@
   </ul>
 
   <aside class="peringatan" aria-label="Peringatan">
+    {{ ikon('info') }}
     <p><strong>Penting:</strong> {{ peringatan_penuh }}</p>
   </aside>
 </section>
