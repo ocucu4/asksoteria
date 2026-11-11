@@ -986,28 +986,142 @@ def test_halaman_masuk_memuat_tautan_lupa_sandi(client):
 
 
 # ---------------------------------------------------------------------------
+# Perlindungan CSRF
+# ---------------------------------------------------------------------------
+
+# (alamat, data) untuk setiap POST publik dan member.
+POST_PUBLIK = [
+    ("/tamu", {}),
+    ("/daftar", DATA_DAFTAR),
+    ("/masuk", {"identitas": "siti_01", "password": "rahasia123"}),
+    ("/lupa-sandi", {"email": "siti@contoh.test"}),
+]
+
+
+def pasang_token(client, token="token-sah"):
+    with client.session_transaction() as s:
+        s["csrf_token"] = token
+
+
+@pytest.mark.parametrize("alamat, data", POST_PUBLIK)
+@pytest.mark.parametrize("token_kirim", [None, "", "token-salah", "token-sa"])
+def test_post_publik_tanpa_atau_dengan_token_salah_ditolak(client, sql, alamat, data, token_kirim):
+    pasang_token(client)
+    kirim_data = dict(data)
+    if token_kirim is not None:
+        kirim_data["csrf_token"] = token_kirim
+    resp = client.post(alamat, data=kirim_data, csrf=False)
+    assert resp.status_code == 403
+    assert "Permintaan tidak dapat diproses" in resp.get_data(as_text=True)
+    assert jumlah(sql, "tamu") == 0
+    assert jumlah(sql, "pengguna") == 0
+
+
+def test_post_ditolak_bila_sesi_belum_punya_token(client, sql):
+    resp = client.post("/tamu", data={"csrf_token": "apa-saja"}, csrf=False)
+    assert resp.status_code == 403
+    assert jumlah(sql, "tamu") == 0
+
+
+def test_hasil_dan_keluar_tanpa_token_ditolak(client, jadi_member, sql):
+    jadi_member()
+    pasang_token(client)
+    resp = client.post("/hasil", data={"kebutuhan": ["K08"], "tingkat_K08": "butuh"}, csrf=False)
+    assert resp.status_code == 403
+    assert jumlah(sql, "konsultasi") == 0
+    assert client.post("/keluar", csrf=False).status_code == 403
+    with client.session_transaction() as s:
+        assert "pengguna_id" in s  # tetap login
+
+
+def test_reset_sandi_tanpa_token_ditolak(client, kotak_surat, sql):
+    daftar(client)
+    keluar_sesi(client)
+    minta_reset(client, "siti@contoh.test")
+    tautan = tautan_dari(kotak_surat[0])
+    hash_lama = sql("SELECT password_hash FROM pengguna")[0][0]
+    resp = client.post(tautan, data={"password": "sandiBaru99", "konfirmasi": "sandiBaru99"},
+                       csrf=False)
+    assert resp.status_code == 403
+    assert sql("SELECT password_hash FROM pengguna")[0][0] == hash_lama
+
+
+def test_semua_form_post_memuat_token(client, jadi_tamu, kotak_surat):
+    halaman = ["/", "/daftar", "/masuk", "/lupa-sandi"]
+    for alamat in halaman:
+        html = client.get(alamat).get_data(as_text=True)
+        assert html.count('method="post"') == html.count('name="csrf_token"'), alamat
+    jadi_tamu()
+    html = client.get("/konsultasi").get_data(as_text=True)
+    assert html.count('method="post"') == html.count('name="csrf_token"') == 1
+
+
+def test_alur_normal_seperti_browser_dengan_token_dari_form(client, sql):
+    """Alur lengkap memakai token yang diambil dari HTML, tanpa bantuan klien uji."""
+    def kirim_form(alamat_form, alamat_post, data):
+        html = client.get(alamat_form).get_data(as_text=True)
+        return client.post(alamat_post, csrf=False,
+                           data={**data, "csrf_token": token_dari_form(html)})
+
+    assert kirim_form("/", "/tamu", {}).status_code == 302
+    resp = kirim_form("/konsultasi", "/hasil", {"kebutuhan": ["K01", "K05"],
+                                                "tingkat_K01": "sangat", "tingkat_K05": "butuh"})
+    assert resp.status_code == 303
+    assert kirim_form("/daftar", "/daftar", DATA_DAFTAR).status_code == 302
+    assert kirim_form("/riwayat", "/keluar", {}).status_code == 302
+    assert kirim_form("/masuk", "/masuk", {"identitas": "siti_01",
+                                           "password": "rahasia123"}).status_code == 302
+    assert jumlah(sql, "konsultasi") == 1 and jumlah(sql, "pengguna") == 1
+
+
+def test_token_berganti_setelah_masuk(client):
+    daftar(client)
+    keluar_sesi(client)
+    html = client.get("/masuk").get_data(as_text=True)
+    token_lama = token_dari_form(html)
+    client.post("/masuk", csrf=False, data={"identitas": "siti_01", "password": "rahasia123",
+                                            "csrf_token": token_lama})
+    token_baru = token_dari_form(client.get("/konsultasi").get_data(as_text=True))
+    assert token_baru != token_lama
+
+
+# ---------------------------------------------------------------------------
 # ASK_SOTERIA_URL: alamat tetap untuk tautan reset
 # ---------------------------------------------------------------------------
+
+def token_dari_form(html):
+    m = re.search(r'name="csrf_token" value="([^"]+)"', html)
+    assert m
+    return m.group(1)
+
+
+def minta_reset_dari_host(client, **opsi_host):
+    """Membuka form lalu mengirimnya dari host yang sama (cookie sesi ikut host itu)."""
+    form = client.get("/lupa-sandi", **opsi_host).get_data(as_text=True)
+    client.post("/lupa-sandi", csrf=False, data={"email": "siti@contoh.test",
+                                                 "csrf_token": token_dari_form(form)},
+                **opsi_host)
+
 
 def test_tanpa_url_dasar_memakai_alamat_permintaan(client, kotak_surat):
     daftar(client)
     keluar_sesi(client)
-    client.post("/lupa-sandi", data={"email": "siti@contoh.test"},
-                base_url="http://192.168.1.10:5000")
+    minta_reset_dari_host(client, base_url="http://192.168.1.10:5000")
     assert kotak_surat[0]["isi"].count("http://192.168.1.10:5000/reset/") == 1
 
 
 @pytest.mark.parametrize("url_dasar", ["https://soteria.contoh.id", "https://soteria.contoh.id/"])
 def test_url_dasar_dipakai_dan_host_palsu_diabaikan(tmp_path, kotak_surat, monkeypatch, url_dasar):
     from app import create_app
+    from conftest import KlienUji
     monkeypatch.setenv("ASK_SOTERIA_URL", url_dasar)
     app = create_app({"TESTING": True, "SECRET_KEY": "kunci-uji",
                       "DATABASE": str(tmp_path / "url.db")})
+    app.test_client_class = KlienUji
     client = app.test_client()
     daftar(client)
     keluar_sesi(client)
-    client.post("/lupa-sandi", data={"email": "siti@contoh.test"},
-                headers={"Host": "situs-jahat.test"})
+    minta_reset_dari_host(client, base_url="http://situs-jahat.test")
     isi = kotak_surat[0]["isi"]
     assert "https://soteria.contoh.id/reset/" in isi
     assert "situs-jahat.test" not in isi

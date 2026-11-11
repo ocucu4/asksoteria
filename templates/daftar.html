@@ -27,6 +27,7 @@
   {% endif %}
 
   <form method="post" action="{{ url_for('daftar') }}" class="form-akun__form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {{ kolom("username", "Username", autocomplete="username",
              petunjuk="4-30 karakter: huruf, angka, titik, atau garis bawah.") }}
     {{ kolom("email", "Email", jenis="email", autocomplete="email") }}

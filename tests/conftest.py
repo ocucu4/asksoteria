@@ -8,18 +8,38 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app import create_app  # noqa: E402
+from flask.testing import FlaskClient  # noqa: E402
+
+from app import KUNCI_CSRF, create_app  # noqa: E402
 import db  # noqa: E402
+
+
+class KlienUji(FlaskClient):
+    """Klien uji yang menyertakan token CSRF sah pada setiap POST, seperti form di browser.
+
+    Pakai post(..., csrf=False) untuk mengirim POST apa adanya (menguji penolakan CSRF).
+    """
+
+    def post(self, *args, csrf=True, **kwargs):
+        if csrf:
+            data = kwargs.get("data") or {}
+            if isinstance(data, dict) and KUNCI_CSRF not in data:
+                with self.session_transaction() as s:
+                    token = s.setdefault(KUNCI_CSRF, "token-csrf-uji")
+                kwargs["data"] = {**data, KUNCI_CSRF: token}
+        return super().post(*args, **kwargs)
 
 
 @pytest.fixture
 def app(tmp_path):
     """Aplikasi uji dengan basis data sementara (tidak menyentuh basis data asli)."""
-    return create_app({
+    aplikasi = create_app({
         "TESTING": True,
         "SECRET_KEY": "kunci-uji",
         "DATABASE": str(tmp_path / "uji.db"),
     })
+    aplikasi.test_client_class = KlienUji
+    return aplikasi
 
 
 @pytest.fixture

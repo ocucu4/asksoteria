@@ -11,6 +11,7 @@
   {% endif %}
 
   <form method="post" action="{{ url_for('masuk') }}" class="form-akun__form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="kolom">
       <label class="kolom__label" for="identitas">Username atau email</label>
       <input class="kolom__isian" type="text" id="identitas" name="identitas"

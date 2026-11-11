@@ -16,6 +16,7 @@
   {% endif %}
 
   <form class="form-konsultasi" method="post" action="{{ url_for('hasil') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="daftar-kebutuhan">
       {% for k in kebutuhan %}
         {% set dipilih = k.kode in terpilih %}

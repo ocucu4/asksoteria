@@ -23,6 +23,7 @@
             <li><a href="{{ url_for('riwayat') }}">Riwayat Saya</a></li>
             <li>
               <form method="post" action="{{ url_for('keluar') }}" class="menu__keluar">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="tautan-tombol">Keluar</button>
               </form>
             </li>

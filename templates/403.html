@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block judul %}Permintaan ditolak{% endblock %}
+{% block isi %}
+<section class="halaman-kosong">
+  <h1>Permintaan tidak dapat diproses</h1>
+  <p>Halaman formulir ini sudah tidak berlaku, misalnya karena dibuka terlalu lama atau Anda baru
+    saja masuk atau keluar. Muat ulang halaman sebelumnya, lalu coba kirim sekali lagi.</p>
+  <p><a class="tombol tombol--sekunder" href="{{ url_for('beranda') }}">Kembali ke beranda</a></p>
+</section>
+{% endblock %}

@@ -13,6 +13,7 @@
   {% endif %}
 
   <form method="post" action="{{ url_for('lupa_sandi') }}" class="form-akun__form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="kolom{% if galat %} kolom--galat{% endif %}">
       <label class="kolom__label" for="email">Email</label>
       <input class="kolom__isian" type="email" id="email" name="email" value="{{ email }}"

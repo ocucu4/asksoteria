@@ -12,6 +12,7 @@
   {% else %}
     <p>Buat kata sandi baru untuk akun Anda (minimal 8 karakter).</p>
     <form method="post" action="{{ url_for('reset_sandi', token=token) }}" class="form-akun__form" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="kolom{% if galat %} kolom--galat{% endif %}">
         <label class="kolom__label" for="password">Kata sandi baru</label>
         <input class="kolom__isian" type="password" id="password" name="password" required

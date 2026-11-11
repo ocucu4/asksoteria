@@ -227,6 +227,34 @@ def muat_identitas():
             session.pop("tamu_id", None)
 
 
+# ---------------------------------------------------------------------------
+# Perlindungan CSRF (tanpa pustaka tambahan)
+# ---------------------------------------------------------------------------
+
+KUNCI_CSRF = "csrf_token"
+
+
+def token_csrf():
+    """Token acak per sesi; dipasang sebagai hidden field di setiap form POST."""
+    if KUNCI_CSRF not in session:
+        session[KUNCI_CSRF] = secrets.token_urlsafe(32)
+    return session[KUNCI_CSRF]
+
+
+def periksa_csrf():
+    """Menolak (403) setiap POST yang tokennya tidak ada atau tidak cocok dengan sesi.
+
+    Perbandingan memakai hmac.compare_digest agar lama pemeriksaan tidak membocorkan isi token.
+    """
+    if request.method != "POST":
+        return
+    dikirim = request.form.get(KUNCI_CSRF, "")
+    disimpan = session.get(KUNCI_CSRF, "")
+    if not dikirim or not disimpan or not hmac.compare_digest(
+            dikirim.encode("utf-8"), disimpan.encode("utf-8")):
+        abort(403)
+
+
 def identitas_required(fungsi):
     """Halaman hanya untuk member atau tamu aktif; selain itu diarahkan ke beranda."""
     @wraps(fungsi)
@@ -558,6 +586,8 @@ def create_app(config=None):
     app.add_template_filter(format_cf, "cf")
     app.add_template_filter(format_persen, "persen")
     app.add_template_filter(format_tanggal, "tanggal")
+    app.jinja_env.globals["csrf_token"] = token_csrf
+    app.before_request(periksa_csrf)
     app.before_request(muat_identitas)
 
     @app.context_processor
@@ -578,6 +608,10 @@ def create_app(config=None):
     @app.errorhandler(404)
     def tidak_ditemukan(_galat):
         return render_template("404.html"), 404
+
+    @app.errorhandler(403)
+    def ditolak(_galat):
+        return render_template("403.html"), 403
 
     @app.get("/")
     def beranda():
