@@ -1,13 +1,30 @@
 # Ask Soteria
 
-Sistem pakar rekomendasi produk nutrisi dengan metode Certainty Factor untuk Rumah Sehat Soteria (Jayapura).
-Tugas besar mata kuliah Sistem Pakar.
+**Ask Soteria: Sistem Pakar Rekomendasi Produk Nutrisi dengan Metode Certainty Factor** · versi 1.0.0
 
-Aplikasi ini merekomendasikan produk berdasarkan tujuan hidup sehat pengguna dan menampilkan tingkat
-kecocokannya. Rekomendasi bukan nasihat medis.
+Aplikasi web sistem pakar yang merekomendasikan produk nutrisi di Rumah Sehat Soteria (Jayapura)
+berdasarkan tujuan hidup sehat pelanggan, misalnya menurunkan berat badan, melancarkan pencernaan,
+atau merawat kulit. Pengguna memilih tujuan dan seberapa besar kebutuhannya, lalu sistem menghitung
+tingkat kecocokan setiap produk dengan metode Certainty Factor. Pemilik toko (pakar) dapat mengelola
+produk, tujuan, dan nilai kecocokan lewat halaman admin tanpa mengubah kode.
 
-> Panduan lengkap (membuat akun admin, data demo, tim pengembang, dan hak cipta) dilengkapi pada tahap dokumentasi.
+Tugas besar mata kuliah Sistem Pakar, Program Studi Sistem Informasi.
 
+> Aplikasi ini hanya merekomendasikan produk. Hasilnya adalah tingkat kecocokan, bukan jaminan,
+> dan bukan nasihat medis.
+
+## Fitur utama
+
+- **Konsultasi:** pilih satu atau lebih tujuan dengan tingkat kebutuhan (Sangat butuh, Butuh, Sedikit butuh).
+- **Hasil rekomendasi:** produk diurutkan menurut tingkat kecocokan (persentase dan label Sangat Sesuai,
+  Sesuai, atau Kurang Sesuai), beserta alasan dan peringatan.
+- **Lihat perhitungan:** langkah perhitungan Certainty Factor setiap produk, disimpan apa adanya.
+- **Member:** daftar dengan email, nomor telepon, dan persetujuan; riwayat konsultasi pribadi; lupa kata sandi lewat email.
+- **Tamu:** coba tanpa mendaftar, maksimal 5 konsultasi (diperiksa di server).
+- **Admin:** kelola produk, tujuan, dan aturan beserta penilaian pakar; lihat riwayat semua konsultasi dan daftar member.
+- **Keamanan:** kata sandi hanya disimpan sebagai hash, perlindungan CSRF, kueri SQL berparameter,
+  pemeriksaan kepemilikan data, dan tanpa akun admin bawaan.
+- Berjalan tanpa internet: tanpa CDN, font, atau pustaka dari luar.
 ## Kebutuhan sistem
 
 - Python 3.10 atau lebih baru
@@ -91,7 +108,7 @@ python app.py
 
 Buka <http://127.0.0.1:5000> di browser. Halaman admin ada di <http://127.0.0.1:5000/admin>.
 Hentikan dengan `Ctrl+C`.
-Basis data `ask_soteria.db` dibuat otomatis beserta data awal pada saat pertama dijalankan.
+Basis data `ask_soteria.db` dibuat otomatis beserta data awal (8 produk, 8 tujuan, 14 aturan) pada saat pertama dijalankan.
 
 ## Variabel lingkungan lain (opsional)
 
@@ -113,3 +130,64 @@ python -m pytest
 
 Gunakan `python -m pytest` (bukan `pytest` saja) agar selalu memakai Python dari `.venv`.
 Tes memakai basis data sementara dan tidak pernah mengirim email sungguhan.
+
+Hasil yang diharapkan: semua tes lulus. Tes mencakup kasus hitungan tangan Certainty Factor (SPEC 12.1)
+di `tests/test_cf.py` dan skenario black-box 1-37 (SPEC 12.2) di `tests/test_app.py` dan
+`tests/test_admin.py`; nama setiap tes memuat nomor skenarionya (misalnya `test_skenario_10_...`).
+
+## Data demo
+
+**Mencadangkan basis data sebelum demo** (hentikan aplikasi dulu):
+
+| Terminal | Perintah |
+|---|---|
+| CMD | `copy ask_soteria.db ask_soteria_cadangan.db` |
+| PowerShell | `Copy-Item ask_soteria.db ask_soteria_cadangan.db` |
+| bash | `cp ask_soteria.db ask_soteria_cadangan.db` |
+
+Untuk memulihkan, salin balik berkas cadangan ke `ask_soteria.db`.
+
+**Kembali ke data awal:** hentikan aplikasi, hapus `ask_soteria.db`, lalu jalankan `python app.py`
+lagi. Basis data dibuat ulang dengan data awal; akun admin perlu dibuat ulang dengan
+`python db.py buat-admin`, dan semua member serta riwayat konsultasi ikut terhapus.
+
+Perintah `python db.py cek` menampilkan ringkasan isi basis data (jumlah data dan daftar aturan).
+
+**Skenario demo singkat:** sebagai tamu, konsultasi dengan *Menaikkan berat badan* (Sangat butuh):
+hanya Formula 1 yang muncul (40,0%). Lalu sebagai admin, buka **Aturan** dan tambahkan
+*Menaikkan berat badan* dengan *Herbal Aloe Concentrate (Aloe Vera)*, penilaian **Cocok (0,6)**.
+Ulangi konsultasi yang sama: Aloe Vera muncul di urutan pertama (60,0%), tanpa mengubah kode.
+
+## Struktur folder
+
+```
+app.py            Aplikasi Flask dan semua route
+cf.py             Logika Certainty Factor (tanpa Flask)
+db.py             Koneksi SQLite, pembuatan tabel, data awal, perintah buat-admin
+mailer.py         Pengiriman email reset kata sandi (SMTP), atau dicetak ke terminal
+seed_data.py      Data awal produk, tujuan, dan aturan dari pakar
+schema.sql        Skema basis data (9 tabel)
+templates/        Halaman Jinja2 (pengguna dan admin/)
+static/           style.css (token desain), app.js, img/ (foto produk, opsional)
+tests/            Tes pytest
+SPEC_Ask_Soteria.md  Spesifikasi lengkap, termasuk ERD dan kamus data (bagian 7)
+```
+
+## Keterbatasan
+
+- Pengetahuan berasal dari satu narasumber (pemilik toko). Nilai penilaian dapat diubah lewat halaman admin.
+- Batas tamu dilacak dengan cookie, sehingga dapat dilewati dengan menghapus cookie atau memakai peramban lain.
+- Email tidak diverifikasi saat pendaftaran; email yang salah ketik membuat akun tidak bisa diatur ulang kata sandinya.
+- Tanpa konfigurasi SMTP, tautan reset kata sandi hanya muncul di terminal tempat aplikasi berjalan.
+
+## Tim pengembang dan pakar
+
+- Pengembang: [Nama Anggota]
+- Pakar (sumber pengetahuan): pemilik Rumah Sehat Soteria, Jayapura. Nama tempat dan jawaban
+  wawancara dipakai dengan izin pemilik untuk keperluan tugas kuliah.
+
+## Hak cipta
+
+Hak cipta © 2026 [Nama Pencipta]. Program komputer ini dibuat untuk tugas besar mata kuliah Sistem Pakar.
+Nama produk disebut sebagai teks untuk keperluan rekomendasi; aplikasi ini tidak berafiliasi dengan
+pemilik merek produk tersebut.
