@@ -1,4 +1,4 @@
-# SPEC — Ask Soteria (versi 7)
+# SPEC — Ask Soteria (versi 8)
 Sistem Pakar Rekomendasi Produk Nutrisi (Certainty Factor) · Python + Flask + SQLite
 
 > **Cara pakai dengan Claude Code:** taruh file ini di root folder proyek, lalu minta:
@@ -10,6 +10,7 @@ Sistem Pakar Rekomendasi Produk Nutrisi (Certainty Factor) · Python + Flask + S
 **Perubahan di versi 5:** ditambah bagian 16 (luaran akhir dan pengumpulan, mengikuti Pertemuan 14–15: pengujian lima lapis, dokumentasi, manual book, demo, HKI); bagian 13, 14, dan 15 disesuaikan. Tenggat pengumpulan: **5 Desember 2026 di Edlink**.
 **Perubahan di versi 6:** bagian 11 (Desain tampilan) ditulis ulang menjadi sistem desain berkesan **premium** (token warna dan tipografi, komponen, gerak, aksesibilitas, larangan, dan cara memeriksa); struktur folder, urutan kerja (langkah 9), dan kriteria selesai disesuaikan.
 **Perubahan di versi 7:** (1) angka desimal ditampilkan dengan koma (mis. 89,6%, 0,896); (2) `POST /hasil` menyimpan konsultasi lalu mengarahkan ke `GET /hasil/<id>` (memuat ulang halaman tidak menggandakan data), dengan pemeriksaan kepemilikan untuk member dan tamu; (3) tabel `hasil_konsultasi` mendapat kolom `rincian` (JSON langkah perhitungan) sehingga hasil dan "Lihat perhitungan" di riwayat ditampilkan dari data tersimpan apa adanya, tanpa menghitung ulang; (4) skenario uji 33–35 ditambahkan di 12.2.
+**Perubahan di versi 8:** (1) perlindungan CSRF untuk semua form POST (token acak di sesi, hidden field, perbandingan aman waktu, tanpa dependensi baru); (2) variabel opsional `ASK_SOTERIA_URL` untuk alamat tautan reset kata sandi; (3) akibat `ASK_SOTERIA_SECRET` yang tidak diatur dicatat di bagian 10; (4) skenario uji 36–37 ditambahkan di 12.2 dan langkah 10 bagian 14 mencakup skenario 1–37.
 
 ---
 
@@ -513,7 +514,9 @@ Semua route `/admin/*` (kecuali login) dilindungi: tanpa sesi login → arahkan 
 ---
 
 ## 10. Keamanan dan konfigurasi
-- `SECRET_KEY` dibaca dari variabel lingkungan (`ASK_SOTERIA_SECRET`). Jika tidak ada, buat acak saat start untuk pengembangan. Jangan menuliskan kunci di kode.
+- `SECRET_KEY` dibaca dari variabel lingkungan (`ASK_SOTERIA_SECRET`). Jika tidak ada, buat acak saat start untuk pengembangan. Jangan menuliskan kunci di kode. Untuk demo, `ASK_SOTERIA_SECRET` **wajib diatur tetap**; tanpa itu kunci berganti setiap aplikasi dimulai ulang sehingga semua sesi (member, tamu, admin) dan tautan reset kata sandi yang sudah terkirim tidak berlaku lagi. Cara mengaturnya untuk CMD, PowerShell, dan bash ditulis di README.
+- `ASK_SOTERIA_URL` (opsional): alamat publik aplikasi (http/https). Bila diatur, tautan reset kata sandi di email dibuat dari alamat ini sehingga tidak bisa dibelokkan lewat header Host palsu. Bila tidak diatur, dipakai alamat permintaan (aman untuk demo di localhost).
+- **CSRF:** setiap form POST (publik, member, dan admin, termasuk `/tamu` dan `/keluar`) memuat hidden field `csrf_token` berisi token acak yang disimpan di sesi. Server memeriksa setiap POST dengan `hmac.compare_digest`; token yang tidak ada atau tidak cocok ditolak dengan 403. Tanpa pustaka tambahan.
 - **Tidak ada akun admin bawaan dengan kata sandi tetap di kode.** Akun dibuat lewat perintah `python db.py buat-admin` yang meminta username dan kata sandi di terminal, lalu menyimpan hash (`generate_password_hash`).
 - Login memakai `check_password_hash`. Sesi admin: `session["admin_id"]`; sesi member: `session["pengguna_id"]`. Dua kunci ini **terpisah**: login sebagai member tidak memberi akses admin. Tambahkan dekorator `admin_required` untuk semua route admin dan `member_required` untuk `/riwayat`.
 - **Kepemilikan data:** setiap query riwayat member harus memfilter `id_pengguna` dari sesi (`WHERE id_konsultasi = ? AND id_pengguna = ?`). Jangan hanya mengandalkan id di URL, supaya member tidak bisa membuka riwayat orang lain dengan menebak nomor.
@@ -673,6 +676,8 @@ Contoh langkah tes 1: P03 dari K01 = 0.8 × 1.0 = 0.8; dari K05 = 0.8 × 0.6 = 0
 | 33 | Setelah konsultasi, halaman hasil dimuat ulang beberapa kali | Hasil tetap tampil; tidak ada baris `konsultasi` baru dan `jumlah_coba` tamu tidak bertambah lagi |
 | 34 | Member atau tamu membuka `/hasil/<id>` milik pengguna lain (menebak nomor) | 404, tidak menampilkan isi |
 | 35 | Admin mengubah CF aturan atau nama kebutuhan, lalu hasil lama dibuka lagi | Hasil dan "Lihat perhitungan" tetap seperti saat konsultasi disimpan |
+| 36 | POST ke form mana pun (publik, member, admin) tanpa `csrf_token` atau dengan token salah | Ditolak 403, tidak ada data yang berubah; alur normal dari form tetap berjalan |
+| 37 | `ASK_SOTERIA_URL` diatur, lalu permintaan reset dikirim dengan header Host lain | Tautan di email memakai alamat dari `ASK_SOTERIA_URL`, bukan host permintaan |
 
 ### 12.3 Validasi pakar (akurasi)
 Dilakukan bersama pemilik toko, misalnya lewat Google Form atau WA, tidak harus tatap muka.
@@ -716,7 +721,7 @@ Kuesioner **SUS** (10 pernyataan, skala 1–5) ke beberapa orang, termasuk Ibu a
 7b. **Lupa kata sandi:** `mailer.py` (SMTP dengan fallback cetak ke terminal), `/lupa-sandi`, `/reset/<token>`, token berumur 30 menit dan sekali pakai (9.1.3).
 8. **Admin dan keamanan:** `buat-admin`, login/logout admin, `admin_required`, dashboard, CRUD produk, kebutuhan, aturan (dengan validasi bagian 9.4), `/admin/riwayat`, `/admin/member`.
 9. **Tampilan:** terapkan bagian 11 sepenuhnya (token di `style.css`, `_ikon.html`, komponen 11.3, gerak 11.4, aksesibilitas 11.5), menu berbeda untuk tamu/member/admin, lalu lakukan pemeriksaan 11.7 (lebar 360/768/1280 px dan uji tanpa internet).
-10. **Tes aplikasi:** `tests/test_app.py` untuk seluruh skenario 12.2 (nomor 1–32), termasuk skenario demo nomor 10.
+10. **Tes aplikasi:** `tests/test_app.py` untuk seluruh skenario 12.2 (nomor 1–37), termasuk skenario demo nomor 10.
 11. **README:** cara instal, membuat admin, menjalankan, dan menjalankan tes.
 12. **Pemeriksaan akhir:** cari kata terlarang (bagian 1) di semua template dan seed data. Jalankan seluruh tes. Pastikan `debug=False` pada konfigurasi demo.
 
