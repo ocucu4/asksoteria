@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block judul %}Konsultasi{% endblock %}
+{% block isi %}
+<section class="konsultasi">
+  <header class="halaman-kepala">
+    <h1>Apa tujuan hidup sehat Anda?</h1>
+    <p>Pilih satu atau lebih tujuan, lalu atur seberapa besar kebutuhan Anda untuk masing-masing.</p>
+  </header>
+
+  {% if galat %}
+    <p class="pesan pesan--galat" role="alert">{{ galat }}</p>
+  {% endif %}
+
+  <form class="form-konsultasi" method="post" action="{{ url_for('hasil') }}">
+    <div class="daftar-kebutuhan">
+      {% for k in kebutuhan %}
+        {% set dipilih = k.kode in terpilih %}
+        {% set tingkat_aktif = terpilih.get(k.kode) or tingkat_bawaan %}
+        <div class="kartu-kebutuhan{% if dipilih %} kartu-kebutuhan--terpilih{% endif %}">
+          <label class="kartu-kebutuhan__pilih">
+            <input type="checkbox" name="kebutuhan" value="{{ k.kode }}"
+                   class="kartu-kebutuhan__centang"{% if dipilih %} checked{% endif %}>
+            <span class="kartu-kebutuhan__nama">{{ k.nama_kebutuhan }}</span>
+          </label>
+          <fieldset class="tingkat">
+            <legend class="tingkat__judul">Seberapa butuh untuk {{ k.nama_kebutuhan }}?</legend>
+            {% for kunci, label in tingkat_form.items() %}
+              <label class="tingkat__opsi">
+                <input type="radio" name="tingkat_{{ k.kode }}" value="{{ kunci }}"
+                       {% if kunci == tingkat_aktif %}checked{% endif %}>
+                <span>{{ label }}</span>
+              </label>
+            {% endfor %}
+          </fieldset>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="form-konsultasi__aksi">
+      <button type="submit" class="tombol tombol--utama">Lihat Rekomendasi</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

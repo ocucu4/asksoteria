@@ -9,6 +9,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app import create_app  # noqa: E402
+import db  # noqa: E402
 
 
 @pytest.fixture
@@ -24,3 +25,44 @@ def app(tmp_path):
 @pytest.fixture
 def client(app):
     return app.test_client()
+
+
+@pytest.fixture
+def sql(app):
+    """Menjalankan SQL langsung ke basis data uji: sql(query, params) -> list baris."""
+    def jalankan(query, params=()):
+        conn = db.sambung(app.config["DATABASE"])
+        try:
+            with conn:
+                return conn.execute(query, params).fetchall()
+        finally:
+            conn.close()
+    return jalankan
+
+
+@pytest.fixture
+def jadi_tamu(client, sql):
+    """Membuat baris tamu dan memasang id-nya di sesi klien. Mengembalikan id_tamu."""
+    def buat(jumlah_coba=0, token="token-uji"):
+        sql("INSERT INTO tamu (token, jumlah_coba) VALUES (?, ?)", (token, jumlah_coba))
+        id_tamu = sql("SELECT id_tamu FROM tamu WHERE token = ?", (token,))[0][0]
+        with client.session_transaction() as s:
+            s.clear()
+            s["tamu_id"] = id_tamu
+        return id_tamu
+    return buat
+
+
+@pytest.fixture
+def jadi_member(client, sql):
+    """Membuat akun member contoh dan memasang id-nya di sesi klien. Mengembalikan id_pengguna."""
+    def buat(username="budi"):
+        sql("INSERT INTO pengguna (username, email, no_telp, password_hash, setuju_pada) "
+            "VALUES (?, ?, ?, ?, datetime('now'))",
+            (username, f"{username}@contoh.test", "6281234567890", "hash-uji"))
+        id_pengguna = sql("SELECT id_pengguna FROM pengguna WHERE username = ?", (username,))[0][0]
+        with client.session_transaction() as s:
+            s.clear()
+            s["pengguna_id"] = id_pengguna
+        return id_pengguna
+    return buat
