@@ -75,6 +75,13 @@ PANJANG_MAKS_NAMA = 50
 
 HASH_SAMARAN = generate_password_hash(secrets.token_hex(16))
 
+# Batas konsultasi untuk tamu (bagian 9.1.1). Penghitung disimpan di server (tabel tamu).
+BATAS_TAMU = 5
+
+
+class BatasTamuHabis(Exception):
+    """Tamu sudah memakai seluruh jatah percobaan."""
+
 NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus",
               "September", "Oktober", "November", "Desember"]
 
@@ -231,6 +238,17 @@ def member_required(fungsi):
     return pembungkus
 
 
+def sisa_percobaan_tamu():
+    """Sisa konsultasi tamu saat ini, atau None bila pengunjung bukan tamu."""
+    if g.get("tamu") is None:
+        return None
+    return max(BATAS_TAMU - g.tamu["jumlah_coba"], 0)
+
+
+def batas_tamu_habis():
+    return g.get("tamu") is not None and g.tamu["jumlah_coba"] >= BATAS_TAMU
+
+
 def mulai_sesi_member(id_pengguna):
     """Sesi lama (termasuk sesi tamu) dihapus sebelum sesi member diisi (bagian 10)."""
     session.clear()
@@ -322,12 +340,21 @@ def simpan_konsultasi(conn, pilihan_cf, hasil, langkah, kebutuhan, produk,
     """Menyimpan satu konsultasi beserta pilihan, hasil, dan rincian perhitungannya.
 
     Semua dalam satu transaksi. Tepat satu pemilik: id_pengguna (member) atau id_tamu
-    (tamu). Untuk tamu, jumlah_coba bertambah 1 di transaksi yang sama.
+    (tamu). Untuk tamu, jumlah_coba bertambah 1 di transaksi yang sama, hanya bila masih
+    di bawah BATAS_TAMU; jika tidak, BatasTamuHabis dilempar dan tidak ada yang tersimpan.
     Mengembalikan id_konsultasi.
     """
     id_k = {k["kode"]: k["id_kebutuhan"] for k in kebutuhan}
     nama_k = {k["kode"]: k["nama_kebutuhan"] for k in kebutuhan}
     with conn:
+        if id_tamu is not None:
+            # Pemeriksaan dan penambahan dalam satu perintah agar dua kiriman bersamaan
+            # tidak bisa melewati batas.
+            cur = conn.execute(
+                "UPDATE tamu SET jumlah_coba = jumlah_coba + 1 "
+                "WHERE id_tamu = ? AND jumlah_coba < ?", (id_tamu, BATAS_TAMU))
+            if cur.rowcount != 1:
+                raise BatasTamuHabis()
         cur = conn.execute("INSERT INTO konsultasi (id_pengguna, id_tamu) VALUES (?, ?)",
                            (id_pengguna, id_tamu))
         id_konsultasi = cur.lastrowid
@@ -341,9 +368,6 @@ def simpan_konsultasi(conn, pilihan_cf, hasil, langkah, kebutuhan, produk,
             [(id_konsultasi, produk[h["kode"]]["id_produk"], h["cf"], h["label"],
               json.dumps(buat_rincian(h["kode"], langkah, nama_k), ensure_ascii=False))
              for h in hasil])
-        if id_tamu is not None:
-            conn.execute("UPDATE tamu SET jumlah_coba = jumlah_coba + 1 WHERE id_tamu = ?",
-                         (id_tamu,))
     return id_konsultasi
 
 
@@ -477,7 +501,12 @@ def create_app(config=None):
             "peringatan_singkat": PERINGATAN_SINGKAT,
             "member": g.get("member"),
             "tamu": g.get("tamu"),
+            "sisa_tamu": sisa_percobaan_tamu(),
+            "batas_tamu": BATAS_TAMU,
         }
+
+    def halaman_batas_tamu():
+        return render_template("batas_tamu.html"), 403
 
     @app.errorhandler(404)
     def tidak_ditemukan(_galat):
@@ -493,9 +522,23 @@ def create_app(config=None):
             tingkat_form=TINGKAT_FORM, tingkat_bawaan=TINGKAT_BAWAAN, galat=galat,
         ), status
 
+    @app.post("/tamu")
+    def tamu():
+        """Mulai (atau lanjutkan) sesi tamu, lalu ke halaman konsultasi (bagian 9.1.1)."""
+        if g.member is None and g.tamu is None:
+            conn = db.get_db()
+            with conn:
+                cur = conn.execute("INSERT INTO tamu (token) VALUES (?)",
+                                   (secrets.token_urlsafe(32),))
+            session.clear()
+            session["tamu_id"] = cur.lastrowid
+        return redirect(url_for("konsultasi"))
+
     @app.get("/konsultasi")
     @identitas_required
     def konsultasi():
+        if batas_tamu_habis():
+            return halaman_batas_tamu()
         return tampilkan_form(daftar_kebutuhan(db.get_db()))
 
     @app.post("/hasil")
@@ -506,6 +549,8 @@ def create_app(config=None):
         Pengalihan ke GET /hasil/<id> mencegah konsultasi tersimpan dua kali saat halaman
         hasil dimuat ulang.
         """
+        if batas_tamu_habis():
+            return halaman_batas_tamu()
         conn = db.get_db()
         kebutuhan = daftar_kebutuhan(conn)
         pilihan, galat = baca_pilihan(request.form, kebutuhan)
@@ -523,11 +568,14 @@ def create_app(config=None):
         nama_produk = {kode: p["nama_produk"] for kode, p in produk.items()}
         hasil_cf, langkah = cf.hitung_cf(pilihan_cf, aturan, nama_produk)
 
-        id_konsultasi = simpan_konsultasi(
-            conn, pilihan_cf, hasil_cf, langkah, kebutuhan, produk,
-            id_pengguna=g.member["id_pengguna"] if g.member else None,
-            id_tamu=g.tamu["id_tamu"] if g.member is None else None,
-        )
+        try:
+            id_konsultasi = simpan_konsultasi(
+                conn, pilihan_cf, hasil_cf, langkah, kebutuhan, produk,
+                id_pengguna=g.member["id_pengguna"] if g.member else None,
+                id_tamu=g.tamu["id_tamu"] if g.member is None else None,
+            )
+        except BatasTamuHabis:
+            return halaman_batas_tamu()
         return redirect(url_for("lihat_hasil", id_konsultasi=id_konsultasi), code=303)
 
     @app.get("/hasil/<int:id_konsultasi>")

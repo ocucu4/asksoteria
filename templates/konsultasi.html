@@ -7,6 +7,10 @@
     <p>Pilih satu atau lebih tujuan, lalu atur seberapa besar kebutuhan Anda untuk masing-masing.</p>
   </header>
 
+  {% if sisa_tamu is not none %}
+    <p class="sisa-tamu">Sisa percobaan: {{ sisa_tamu }} dari {{ batas_tamu }}</p>
+  {% endif %}
+
   {% if galat %}
     <p class="pesan pesan--galat" role="alert">{{ galat }}</p>
   {% endif %}

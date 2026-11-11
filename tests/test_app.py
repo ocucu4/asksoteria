@@ -697,3 +697,134 @@ def test_email_dan_telepon_tidak_tampil_di_halaman_member(client):
         teks = client.get(alamat).get_data(as_text=True)
         assert "siti@contoh.test" not in teks.lower(), alamat
         assert "6281234567890" not in teks, alamat
+
+
+# ---------------------------------------------------------------------------
+# Tamu dan batas 5 percobaan (langkah 7a, bagian 9.1.1)
+# ---------------------------------------------------------------------------
+
+def mulai_tamu(client):
+    return client.post("/tamu")
+
+
+def test_skenario_20_coba_sebagai_tamu(client, sql):
+    resp = mulai_tamu(client)
+    assert resp.status_code == 302
+    assert resp.headers["Location"].endswith("/konsultasi")
+    teks = client.get("/konsultasi").get_data(as_text=True)
+    assert "Sisa percobaan: 5 dari 5" in teks
+    tamu = sql("SELECT id_tamu, token, jumlah_coba FROM tamu")
+    assert len(tamu) == 1
+    assert len(tamu[0]["token"]) >= 32
+    assert tamu[0]["jumlah_coba"] == 0
+    with client.session_transaction() as s:
+        assert s["tamu_id"] == tamu[0]["id_tamu"]
+
+
+def test_tamu_ulang_melanjutkan_tamu_yang_sama(client, sql):
+    mulai_tamu(client)
+    kirim(client, {"K08": "butuh"})
+    mulai_tamu(client)
+    mulai_tamu(client)
+    assert jumlah(sql, "tamu") == 1
+    assert "Sisa percobaan: 4 dari 5" in client.get("/konsultasi").get_data(as_text=True)
+
+
+def test_tamu_hanya_lewat_post(client):
+    assert client.get("/tamu").status_code == 405
+
+
+def test_member_yang_menekan_tamu_tidak_menjadi_tamu(client, jadi_member, sql):
+    jadi_member()
+    mulai_tamu(client)
+    assert jumlah(sql, "tamu") == 0
+    with client.session_transaction() as s:
+        assert "tamu_id" not in s and "pengguna_id" in s
+
+
+def test_skenario_21_lima_konsultasi_berhasil(client, sql):
+    mulai_tamu(client)
+    for ke in range(1, 6):
+        resp = kirim(client, {"K08": "butuh"})
+        assert resp.status_code == 200, ke
+    assert jumlah(sql, "konsultasi") == 5
+    assert sql("SELECT jumlah_coba FROM tamu")[0][0] == 5
+    teks = client.get("/hasil/5").get_data(as_text=True)
+    assert "sisa 0 dari 5" in teks
+
+
+def test_skenario_22_konsultasi_keenam_ditolak(client, sql):
+    mulai_tamu(client)
+    for _ in range(5):
+        kirim(client, {"K08": "butuh"})
+    get = client.get("/konsultasi")
+    assert get.status_code == 403
+    assert "Batas percobaan tamu sudah habis" in get.get_data(as_text=True)
+    post = kirim(client, {"K08": "butuh"})
+    assert post.status_code == 403
+    teks = post.get_data(as_text=True)
+    assert "Batas percobaan tamu sudah habis" in teks
+    assert 'href="/daftar"' in teks and 'href="/masuk"' in teks
+    assert jumlah(sql, "konsultasi") == 5
+    assert sql("SELECT jumlah_coba FROM tamu")[0][0] == 5
+
+
+def test_batas_tamu_diperiksa_di_server_bukan_cookie(client, jadi_tamu, sql):
+    # Penghitung ada di basis data; sesi hanya memuat id_tamu.
+    jadi_tamu(jumlah_coba=5)
+    with client.session_transaction() as s:
+        assert set(s.keys()) == {"tamu_id"}
+    assert kirim(client, {"K08": "butuh"}).status_code == 403
+    assert jumlah(sql, "konsultasi") == 0
+
+
+def test_tamu_habis_tetap_bisa_melihat_hasil_dan_produk(client, sql):
+    mulai_tamu(client)
+    for _ in range(5):
+        kirim(client, {"K08": "butuh"})
+    assert client.get("/hasil/5").status_code == 200
+    assert client.get("/produk").status_code == 200
+
+
+def test_simpan_konsultasi_menolak_tamu_yang_sudah_habis(app, sql):
+    # Lapisan kedua: walaupun pemeriksaan awal terlewati (dua kiriman bersamaan),
+    # penyimpanan menolak dan tidak menyisakan data setengah jadi.
+    import app as modul_app
+    import db as modul_db
+    sql("INSERT INTO tamu (token, jumlah_coba) VALUES ('x', 5)")
+    conn = modul_db.sambung(app.config["DATABASE"])
+    try:
+        kebutuhan = modul_app.daftar_kebutuhan(conn)
+        aturan, produk = modul_app.muat_basis_pengetahuan(conn)
+        hasil, langkah = modul_app.cf.hitung_cf({"K08": 0.6}, aturan, {})
+        with pytest.raises(modul_app.BatasTamuHabis):
+            modul_app.simpan_konsultasi(conn, {"K08": 0.6}, hasil, langkah, kebutuhan,
+                                        produk, id_tamu=1)
+    finally:
+        conn.close()
+    assert jumlah(sql, "konsultasi") == 0
+    assert jumlah(sql, "detail_konsultasi") == 0
+    assert sql("SELECT jumlah_coba FROM tamu")[0][0] == 5
+
+
+def test_tamu_mendaftar_sesi_tamu_dihapus_dan_konsultasi_tidak_pindah(client, sql):
+    mulai_tamu(client)
+    kirim(client, {"K08": "butuh"})
+    daftar(client)
+    with client.session_transaction() as s:
+        assert "tamu_id" not in s and "pengguna_id" in s
+    assert sql("SELECT id_pengguna FROM konsultasi")[0][0] is None
+    assert "Belum ada konsultasi" in client.get("/riwayat").get_data(as_text=True)
+    assert client.get("/hasil/1").status_code == 404
+
+
+def test_navigasi_sesuai_peran(client, jadi_member):
+    teks = client.get("/").get_data(as_text=True)
+    assert "Coba sebagai Tamu (5 kali)" in teks and "Riwayat Saya" not in teks
+    mulai_tamu(client)
+    teks = client.get("/").get_data(as_text=True)
+    assert "Tamu · sisa 5 dari 5" in teks and "Riwayat Saya" not in teks
+    jadi_member("rina")
+    teks = client.get("/").get_data(as_text=True)
+    assert "Halo, rina" in teks and "Riwayat Saya" in teks and "Keluar" in teks
+    assert "Coba sebagai Tamu" not in teks

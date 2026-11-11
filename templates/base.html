@@ -27,6 +27,7 @@
               </form>
             </li>
           {% elif tamu %}
+            <li class="menu__sisa">Tamu · sisa {{ sisa_tamu }} dari {{ batas_tamu }}</li>
             <li><a href="{{ url_for('konsultasi') }}">Konsultasi</a></li>
             <li><a href="{{ url_for('produk') }}">Produk</a></li>
             <li><a href="{{ url_for('daftar') }}">Daftar</a></li>

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block judul %}Batas percobaan tamu{% endblock %}
+{% block isi %}
+<section class="batas-tamu">
+  <header class="halaman-kepala">
+    <h1>Batas percobaan tamu sudah habis</h1>
+    <p>Anda sudah memakai {{ batas_tamu }} kali konsultasi sebagai tamu. Untuk melanjutkan,
+      silakan daftar atau masuk sebagai member. Hasil konsultasi member tersimpan di Riwayat Saya
+      dan tanpa batas percobaan.</p>
+  </header>
+  <div class="batas-tamu__aksi">
+    <a class="tombol tombol--utama" href="{{ url_for('daftar') }}">Daftar</a>
+    <a class="tombol tombol--sekunder" href="{{ url_for('masuk') }}">Masuk</a>
+  </div>
+</section>
+{% endblock %}

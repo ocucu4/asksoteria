@@ -12,9 +12,13 @@
     {% else %}
       <a class="tombol tombol--utama" href="{{ url_for('daftar') }}">Daftar</a>
       <a class="tombol tombol--sekunder" href="{{ url_for('masuk') }}">Masuk</a>
-      <form method="post" action="/tamu">
-        <button type="submit" class="tautan-tombol">Coba sebagai Tamu (5 kali)</button>
-      </form>
+      {% if tamu %}
+        <a class="tautan-tombol" href="{{ url_for('konsultasi') }}">Lanjut sebagai Tamu (sisa {{ sisa_tamu }} dari {{ batas_tamu }})</a>
+      {% else %}
+        <form method="post" action="{{ url_for('tamu') }}">
+          <button type="submit" class="tautan-tombol">Coba sebagai Tamu ({{ batas_tamu }} kali)</button>
+        </form>
+      {% endif %}
     {% endif %}
   </div>
 </section>
