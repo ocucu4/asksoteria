@@ -327,6 +327,48 @@ def test_perhitungan_tidak_tampil_bila_tanpa_hasil(client, jadi_tamu, sql):
 
 
 # ---------------------------------------------------------------------------
+# Halaman publik lain: /produk dan /tentang (langkah 6)
+# ---------------------------------------------------------------------------
+
+def test_produk_tanpa_identitas_diarahkan_ke_beranda(client):
+    resp = client.get("/produk")
+    assert resp.status_code == 302
+    assert resp.headers["Location"].endswith("/")
+
+
+def test_produk_menampilkan_semua_produk_dan_peringatan(client, jadi_tamu):
+    jadi_tamu()
+    teks = client.get("/produk").get_data(as_text=True)
+    kode = re.findall(r'class="kartu-produk[^"]*" data-kode="(P\d+)"', teks)
+    assert kode == ["P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08"]
+    assert "Personalized Protein Powder (PPP)" in teks
+    assert "Herbalifeline" in teks
+    assert "bukan nasihat medis" in teks
+    assert "Produk ini bukan obat." in teks
+    assert "rasa Formula 1 yang paling disukai pelanggan adalah vanila".lower() in teks.lower()
+
+
+def test_produk_info_diberi_peringatan_dokter(client, jadi_member):
+    jadi_member()
+    teks = client.get("/produk").get_data(as_text=True)
+    p08 = teks[teks.index('data-kode="P08"'):]
+    assert ("Konsultasikan dengan dokter sebelum mengonsumsi produk ini, terutama jika Anda "
+            "memiliki kondisi jantung atau sedang dalam pengobatan.") in p08
+    p01 = teks[teks.index('data-kode="P01"'):teks.index('data-kode="P02"')]
+    assert "Konsultasikan dengan dokter" not in p01
+
+
+def test_tentang_terbuka_untuk_umum(client):
+    resp = client.get("/tentang")
+    assert resp.status_code == 200
+    teks = resp.get_data(as_text=True)
+    assert "Certainty Factor" in teks
+    assert "Rumah Sehat Soteria" in teks
+    assert "[Nama Anggota]" in teks
+    assert teks.count("<h1") == 1
+
+
+# ---------------------------------------------------------------------------
 # Kotak "Tambahan opsional" PPP (bagian 5)
 # ---------------------------------------------------------------------------
 

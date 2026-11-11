@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block judul %}Tentang{% endblock %}
+{% block isi %}
+<article class="tentang prosa">
+  <h1>Tentang Ask Soteria</h1>
+
+  <section aria-labelledby="judul-tujuan">
+    <h2 id="judul-tujuan">Tujuan</h2>
+    <p>Ask Soteria membantu pelanggan Rumah Sehat Soteria (Jayapura) memilih produk nutrisi yang
+      sesuai dengan tujuan hidup sehatnya, misalnya menurunkan berat badan, melancarkan pencernaan,
+      atau merawat kulit. Aplikasi ini merekomendasikan produk dan menampilkan tingkat kecocokannya,
+      bukan jaminan hasil dan bukan nasihat medis.</p>
+  </section>
+
+  <section aria-labelledby="judul-sumber">
+    <h2 id="judul-sumber">Sumber pengetahuan</h2>
+    <p>Pengetahuan di aplikasi ini berasal dari wawancara dan form dengan pemilik Rumah Sehat Soteria
+      (9 November 2026). Pemilik menilai seberapa cocok setiap produk untuk setiap tujuan dengan tiga
+      tingkat: cocok sekali, cocok, dan kadang cocok.</p>
+  </section>
+
+  <section aria-labelledby="judul-metode">
+    <h2 id="judul-metode">Metode</h2>
+    <p>Aplikasi memakai metode <strong>Certainty Factor (CF)</strong>. Penilaian pemilik toko
+      (CF pakar) dikalikan dengan tingkat kebutuhan yang Anda pilih (CF pengguna). Jika satu produk
+      cocok untuk beberapa tujuan, nilainya digabungkan. Nilai akhir ditampilkan sebagai persentase
+      dengan label:</p>
+    <ul>
+      <li><strong>Sangat Sesuai</strong>: lebih dari 0,8</li>
+      <li><strong>Sesuai</strong>: 0,5 sampai 0,8</li>
+      <li><strong>Kurang Sesuai</strong>: kurang dari 0,5</li>
+    </ul>
+    <p>Rincian perhitungan setiap produk dapat dibuka lewat "Lihat perhitungan" di halaman hasil.</p>
+  </section>
+
+  <section aria-labelledby="judul-kelompok">
+    <h2 id="judul-kelompok">Pengembang</h2>
+    <p>Tugas besar mata kuliah Sistem Pakar, Program Studi Sistem Informasi.</p>
+    <ul class="daftar-anggota">
+      <li>[Nama Anggota]</li>
+    </ul>
+    <p>Terima kasih kepada pemilik Rumah Sehat Soteria yang telah berbagi pengalamannya.</p>
+  </section>
+
+  <aside class="peringatan" aria-label="Peringatan">
+    <p>{{ peringatan_singkat }}</p>
+  </aside>
+</article>
+{% endblock %}

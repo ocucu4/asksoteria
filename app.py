@@ -41,7 +41,14 @@ KEBUTUHAN_PEMICU_PPP = {"K01", "K02", "K03"}
 TEKS_PPP = ("Tambahan opsional: Personalized Protein Powder (PPP) dapat dicampurkan ke dalam "
             "shake. Tanyakan ke penjual untuk takarannya.")
 
-PESAN_PILIH_JALUR = "Silakan masuk, daftar, atau coba sebagai tamu."
+INFO_RASA_F1 = ("Rasa Formula 1 yang paling disukai pelanggan adalah vanila, karena bisa "
+                "dicampur dengan berbagai buah segar (misalnya pisang, buah naga, atau buah "
+                "musiman) sesuai stok.")
+PERINGATAN_PRODUK_INFO = ("Konsultasikan dengan dokter sebelum mengonsumsi produk ini, "
+                          "terutama jika Anda memiliki kondisi jantung atau sedang dalam "
+                          "pengobatan.")
+
+PESAN_PILIH_JALUR ="Silakan masuk, daftar, atau coba sebagai tamu."
 PESAN_MINIMAL_SATU = "Pilih minimal satu tujuan."
 PESAN_PILIHAN_TIDAK_VALID = ("Maaf, ada pilihan yang tidak dapat kami proses. "
                              "Silakan pilih ulang tujuan Anda.")
@@ -376,6 +383,22 @@ def create_app(config=None):
             abort(404)
         return render_template("hasil.html", adalah_tamu=g.member is None,
                                **muat_tampilan_konsultasi(conn, id_konsultasi))
+
+    @app.get("/produk")
+    @identitas_required
+    def produk():
+        """Daftar semua produk, termasuk produk tambahan (PPP) dan info (Herbalifeline)."""
+        daftar = db.get_db().execute(
+            "SELECT kode, nama_produk, bentuk, deskripsi, jenis, foto FROM produk "
+            "ORDER BY CASE jenis WHEN 'rekomendasi' THEN 0 WHEN 'tambahan' THEN 1 ELSE 2 END, "
+            "kode").fetchall()
+        return render_template("produk.html", daftar=daftar, kode_f1=KODE_F1,
+                               info_rasa_f1=INFO_RASA_F1,
+                               peringatan_produk_info=PERINGATAN_PRODUK_INFO)
+
+    @app.get("/tentang")
+    def tentang():
+        return render_template("tentang.html")
 
     return app
 

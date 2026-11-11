@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block judul %}Daftar produk{% endblock %}
+{% block isi %}
+<section class="produk">
+  <header class="halaman-kepala">
+    <h1>Produk Rumah Sehat Soteria</h1>
+    <p>Produk nutrisi yang tersedia di toko. Tanyakan ke penjual untuk cara pakai dan takarannya.</p>
+  </header>
+
+  <ul class="daftar-produk">
+    {% for p in daftar %}
+      <li class="kartu-produk kartu-produk--{{ p.jenis }}" data-kode="{{ p.kode }}">
+        <div class="kartu-produk__foto" aria-hidden="true">
+          {% if p.foto %}
+            <img src="{{ url_for('static', filename='img/' ~ p.foto) }}" alt="">
+          {% else %}
+            <span class="monogram">{{ p.nama_produk[:1] }}</span>
+          {% endif %}
+        </div>
+        <div class="kartu-produk__isi">
+          <h2 class="kartu-produk__nama">{{ p.nama_produk }}</h2>
+          <p class="daftar-chip">
+            <span class="chip chip--bentuk">{{ p.bentuk }}</span>
+            {% if p.jenis == 'tambahan' %}<span class="chip chip--jenis">Tambahan opsional</span>{% endif %}
+            {% if p.jenis == 'info' %}<span class="chip chip--jenis">Informasi produk</span>{% endif %}
+          </p>
+          <p class="kartu-produk__deskripsi">{{ p.deskripsi }}</p>
+          {% if p.kode == kode_f1 %}
+            <p class="kartu-produk__catatan">{{ info_rasa_f1 }}</p>
+          {% endif %}
+          {% if p.jenis == 'info' %}
+            <p class="pesan pesan--peringatan kartu-produk__peringatan">{{ peringatan_produk_info }}</p>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+
+  <aside class="peringatan" aria-label="Peringatan">
+    <p><strong>Penting:</strong> {{ peringatan_penuh }}</p>
+  </aside>
+</section>
+{% endblock %}
