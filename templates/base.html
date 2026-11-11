@@ -14,8 +14,28 @@
         <span class="wordmark__nama">Ask Soteria</span>
         <span class="wordmark__sub">oleh Rumah Sehat Soteria</span>
       </a>
-      <nav aria-label="Menu utama">
-        {% block menu %}{% endblock %}
+      <nav class="menu" aria-label="Menu utama">
+        <ul class="menu__daftar">
+          {% if member %}
+            <li class="menu__sapaan">Halo, {{ member.nama_tampilan or member.username }}</li>
+            <li><a href="{{ url_for('konsultasi') }}">Konsultasi</a></li>
+            <li><a href="{{ url_for('produk') }}">Produk</a></li>
+            <li><a href="{{ url_for('riwayat') }}">Riwayat Saya</a></li>
+            <li>
+              <form method="post" action="{{ url_for('keluar') }}" class="menu__keluar">
+                <button type="submit" class="tautan-tombol">Keluar</button>
+              </form>
+            </li>
+          {% elif tamu %}
+            <li><a href="{{ url_for('konsultasi') }}">Konsultasi</a></li>
+            <li><a href="{{ url_for('produk') }}">Produk</a></li>
+            <li><a href="{{ url_for('daftar') }}">Daftar</a></li>
+            <li><a href="{{ url_for('masuk') }}">Masuk</a></li>
+          {% else %}
+            <li><a href="{{ url_for('masuk') }}">Masuk</a></li>
+            <li><a href="{{ url_for('daftar') }}">Daftar</a></li>
+          {% endif %}
+        </ul>
       </nav>
     </div>
   </header>

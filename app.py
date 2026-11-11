@@ -2,12 +2,15 @@
 
 import json
 import os
+import re
 import secrets
+import sqlite3
 from functools import wraps
 from pathlib import Path
 
 from flask import (Flask, abort, flash, g, redirect, render_template, request, session,
                    url_for)
+from werkzeug.security import check_password_hash, generate_password_hash
 
 import cf
 import db
@@ -53,6 +56,27 @@ PESAN_MINIMAL_SATU = "Pilih minimal satu tujuan."
 PESAN_PILIHAN_TIDAK_VALID = ("Maaf, ada pilihan yang tidak dapat kami proses. "
                              "Silakan pilih ulang tujuan Anda.")
 PESAN_TIDAK_ADA_HASIL = "Belum ada produk yang cocok. Silakan tanyakan langsung ke penjual."
+PESAN_LOGIN_GAGAL = "Nama pengguna atau kata sandi salah."
+PESAN_PERLU_MASUK = "Silakan masuk sebagai member untuk membuka halaman ini."
+
+TEKS_PERSETUJUAN = (
+    "Saya setuju email dan nomor telepon saya digunakan untuk pemulihan akun dan untuk "
+    "dihubungi oleh Rumah Sehat Soteria, tidak dibagikan ke pihak lain, dan saya memahami "
+    "bahwa rekomendasi ini bukan nasihat medis."
+)
+
+# Aturan pendaftaran member (bagian 9.1.2).
+POLA_USERNAME = re.compile(r"[A-Za-z0-9._]{4,30}")
+POLA_EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+PANJANG_MAKS_EMAIL = 254
+PANJANG_MIN_SANDI = 8
+PANJANG_MAKS_SANDI = 128
+PANJANG_MAKS_NAMA = 50
+
+HASH_SAMARAN = generate_password_hash(secrets.token_hex(16))
+
+NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus",
+              "September", "Oktober", "November", "Desember"]
 
 
 # ---------------------------------------------------------------------------
@@ -70,6 +94,93 @@ def format_cf(nilai):
 def format_persen(nilai):
     """89.6 -> '89,6' (satu desimal, bagian 4.5)."""
     return f"{nilai:.1f}".replace(".", ",")
+
+
+def format_tanggal(teks):
+    """'2026-11-11 14:03:22' -> '11 November 2026, 14.03'."""
+    m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})(:\d{2})?", teks or "")
+    if not m:
+        return teks
+    tahun, bulan, hari, jam, menit = m.group(1, 2, 3, 4, 5)
+    return f"{int(hari)} {NAMA_BULAN[int(bulan) - 1]} {tahun}, {jam}.{menit}"
+
+
+# ---------------------------------------------------------------------------
+# Validasi akun member (bagian 9.1.2)
+# ---------------------------------------------------------------------------
+
+def normalisasi_telepon(teks):
+    """Menormalkan nomor telepon ke bentuk 62..., atau None bila tidak valid.
+
+    Diterima: 08..., +62..., 62... (spasi, titik, dan tanda hubung diabaikan).
+    Setelah dinormalkan harus berupa 10-14 angka.
+    """
+    nomor = re.sub(r"[\s.\-]", "", teks or "")
+    if nomor.startswith("+62"):
+        nomor = "62" + nomor[3:]
+    elif nomor.startswith("0"):
+        nomor = "62" + nomor[1:]
+    elif not nomor.startswith("62"):
+        return None
+    if not re.fullmatch(r"[0-9]{10,14}", nomor):
+        return None
+    return nomor
+
+
+def periksa_sandi(sandi, konfirmasi):
+    """Pesan galat untuk kata sandi baru, atau None bila memenuhi syarat."""
+    if len(sandi) < PANJANG_MIN_SANDI:
+        return f"Kata sandi minimal {PANJANG_MIN_SANDI} karakter."
+    if len(sandi) > PANJANG_MAKS_SANDI:
+        return f"Kata sandi paling banyak {PANJANG_MAKS_SANDI} karakter."
+    if sandi != konfirmasi:
+        return "Konfirmasi kata sandi tidak sama."
+    return None
+
+
+def periksa_pendaftaran(conn, form):
+    """Memvalidasi form pendaftaran di server.
+
+    Mengembalikan (data, galat): data siap simpan dan galat berupa {nama_kolom: pesan}.
+    """
+    galat = {}
+    username = form.get("username", "").strip()
+    email = form.get("email", "").strip().lower()
+    telepon = form.get("no_telp", "").strip()
+    nama = form.get("nama_tampilan", "").strip()
+    sandi = form.get("password", "")
+    konfirmasi = form.get("konfirmasi", "")
+
+    if not POLA_USERNAME.fullmatch(username):
+        galat["username"] = ("Username 4-30 karakter, hanya huruf, angka, titik, "
+                             "atau garis bawah.")
+    elif conn.execute("SELECT 1 FROM pengguna WHERE lower(username) = lower(?)",
+                      (username,)).fetchone():
+        galat["username"] = "Username sudah dipakai."
+
+    if len(email) > PANJANG_MAKS_EMAIL or not POLA_EMAIL.fullmatch(email):
+        galat["email"] = "Format email tidak valid. Contoh: nama@contoh.com"
+    elif conn.execute("SELECT 1 FROM pengguna WHERE email = ?", (email,)).fetchone():
+        galat["email"] = "Email sudah terdaftar."
+
+    no_telp = normalisasi_telepon(telepon)
+    if no_telp is None:
+        galat["no_telp"] = ("Nomor telepon tidak valid. Tulis dengan awalan 08, +62, atau 62, "
+                            "berisi 10-14 angka.")
+
+    if len(nama) > PANJANG_MAKS_NAMA:
+        galat["nama_tampilan"] = f"Nama tampilan paling banyak {PANJANG_MAKS_NAMA} karakter."
+
+    pesan_sandi = periksa_sandi(sandi, konfirmasi)
+    if pesan_sandi:
+        galat["password"] = pesan_sandi
+
+    if form.get("setuju") != "ya":
+        galat["setuju"] = "Centang persetujuan untuk melanjutkan pendaftaran."
+
+    data = {"username": username, "email": email, "no_telp": no_telp,
+            "nama_tampilan": nama or None, "password": sandi}
+    return data, galat
 
 
 # ---------------------------------------------------------------------------
@@ -107,6 +218,23 @@ def identitas_required(fungsi):
             return redirect(url_for("beranda"))
         return fungsi(*args, **kwargs)
     return pembungkus
+
+
+def member_required(fungsi):
+    """Halaman khusus member; tanpa login member diarahkan ke /masuk."""
+    @wraps(fungsi)
+    def pembungkus(*args, **kwargs):
+        if g.member is None:
+            flash(PESAN_PERLU_MASUK, "info")
+            return redirect(url_for("masuk"))
+        return fungsi(*args, **kwargs)
+    return pembungkus
+
+
+def mulai_sesi_member(id_pengguna):
+    """Sesi lama (termasuk sesi tamu) dihapus sebelum sesi member diisi (bagian 10)."""
+    session.clear()
+    session["pengguna_id"] = id_pengguna
 
 
 # ---------------------------------------------------------------------------
@@ -299,6 +427,26 @@ def cari_konsultasi_milik_pengunjung(conn, id_konsultasi):
     return None
 
 
+def daftar_riwayat_member(conn, id_pengguna):
+    """Konsultasi milik satu member, terbaru di atas, dengan kebutuhan dan produk teratas."""
+    daftar = []
+    for k in conn.execute(
+            "SELECT id_konsultasi, tanggal FROM konsultasi WHERE id_pengguna = ? "
+            "ORDER BY tanggal DESC, id_konsultasi DESC", (id_pengguna,)):
+        kebutuhan = [r[0] for r in conn.execute(
+            "SELECT kb.nama_kebutuhan FROM detail_konsultasi d "
+            "JOIN kebutuhan kb ON kb.id_kebutuhan = d.id_kebutuhan "
+            "WHERE d.id_konsultasi = ? ORDER BY d.id_detail", (k["id_konsultasi"],))]
+        teratas = conn.execute(
+            "SELECT p.nama_produk, h.nilai_cf, h.kategori FROM hasil_konsultasi h "
+            "JOIN produk p ON p.id_produk = h.id_produk "
+            "WHERE h.id_konsultasi = ? ORDER BY h.id_hasil LIMIT 1",
+            (k["id_konsultasi"],)).fetchone()
+        daftar.append({"id": k["id_konsultasi"], "tanggal": k["tanggal"],
+                       "kebutuhan": kebutuhan, "teratas": teratas})
+    return daftar
+
+
 # ---------------------------------------------------------------------------
 # Aplikasi
 # ---------------------------------------------------------------------------
@@ -318,6 +466,7 @@ def create_app(config=None):
 
     app.add_template_filter(format_cf, "cf")
     app.add_template_filter(format_persen, "persen")
+    app.add_template_filter(format_tanggal, "tanggal")
     app.before_request(muat_identitas)
 
     @app.context_processor
@@ -326,7 +475,13 @@ def create_app(config=None):
             "versi": VERSI,
             "peringatan_penuh": PERINGATAN_PENUH,
             "peringatan_singkat": PERINGATAN_SINGKAT,
+            "member": g.get("member"),
+            "tamu": g.get("tamu"),
         }
+
+    @app.errorhandler(404)
+    def tidak_ditemukan(_galat):
+        return render_template("404.html"), 404
 
     @app.get("/")
     def beranda():
@@ -399,6 +554,86 @@ def create_app(config=None):
     @app.get("/tentang")
     def tentang():
         return render_template("tentang.html")
+
+    # ---------------- Akun member (bagian 9.1.2) ----------------
+
+    @app.route("/daftar", methods=["GET", "POST"])
+    def daftar():
+        if request.method == "GET":
+            return render_template("daftar.html", isian={}, galat={},
+                                   teks_persetujuan=TEKS_PERSETUJUAN)
+        conn = db.get_db()
+        data, galat = periksa_pendaftaran(conn, request.form)
+        if not galat:
+            try:
+                with conn:
+                    cur = conn.execute(
+                        "INSERT INTO pengguna (username, email, no_telp, password_hash, "
+                        "nama_tampilan, setuju_pada) "
+                        "VALUES (?, ?, ?, ?, ?, datetime('now','localtime'))",
+                        (data["username"], data["email"], data["no_telp"],
+                         generate_password_hash(data["password"]), data["nama_tampilan"]))
+            except sqlite3.IntegrityError:
+                # Username atau email terpakai di antara pemeriksaan dan penyimpanan.
+                galat["username"] = "Username atau email sudah terdaftar."
+            else:
+                mulai_sesi_member(cur.lastrowid)
+                flash("Pendaftaran berhasil. Selamat datang di Ask Soteria.", "berhasil")
+                return redirect(url_for("konsultasi"))
+        # Kata sandi tidak pernah dikirim balik ke form.
+        isian = {k: request.form.get(k, "") for k in ("username", "email", "no_telp",
+                                                      "nama_tampilan")}
+        isian["setuju"] = request.form.get("setuju") == "ya"
+        return render_template("daftar.html", isian=isian, galat=galat,
+                               teks_persetujuan=TEKS_PERSETUJUAN), 400
+
+    @app.route("/masuk", methods=["GET", "POST"])
+    def masuk():
+        if request.method == "GET":
+            return render_template("masuk.html", identitas="", galat=None)
+        identitas = request.form.get("identitas", "").strip()
+        sandi = request.form.get("password", "")
+        akun = db.get_db().execute(
+            "SELECT id_pengguna, password_hash FROM pengguna "
+            "WHERE lower(username) = lower(?) OR email = lower(?)",
+            (identitas, identitas)).fetchone()
+        # Hash samaran diperiksa juga bila akun tidak ada, agar lama respons tidak
+        # membocorkan username atau email mana yang terdaftar.
+        hash_cek = akun["password_hash"] if akun else HASH_SAMARAN
+        if check_password_hash(hash_cek, sandi) and akun:
+            mulai_sesi_member(akun["id_pengguna"])
+            flash("Anda berhasil masuk.", "berhasil")
+            return redirect(url_for("konsultasi"))
+        # Pesan sama untuk username tidak ada maupun kata sandi salah.
+        return render_template("masuk.html", identitas=identitas,
+                               galat=PESAN_LOGIN_GAGAL), 401
+
+    @app.post("/keluar")
+    @member_required
+    def keluar():
+        session.clear()
+        flash("Anda telah keluar.", "berhasil")
+        return redirect(url_for("beranda"))
+
+    @app.get("/riwayat")
+    @member_required
+    def riwayat():
+        daftar_k = daftar_riwayat_member(db.get_db(), g.member["id_pengguna"])
+        return render_template("riwayat.html", daftar=daftar_k, detail=None)
+
+    @app.get("/riwayat/<int:id_konsultasi>")
+    @member_required
+    def riwayat_detail(id_konsultasi):
+        conn = db.get_db()
+        # Kepemilikan: id dari URL harus cocok dengan id_pengguna di sesi.
+        konsul = conn.execute(
+            "SELECT id_konsultasi, tanggal FROM konsultasi "
+            "WHERE id_konsultasi = ? AND id_pengguna = ?",
+            (id_konsultasi, g.member["id_pengguna"])).fetchone()
+        if konsul is None:
+            abort(404)
+        return render_template("riwayat.html", daftar=None, detail=konsul,
+                               **muat_tampilan_konsultasi(conn, id_konsultasi))
 
     return app
 

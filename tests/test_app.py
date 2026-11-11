@@ -452,3 +452,248 @@ def test_nama_kebutuhan_di_escape(client, jadi_tamu, sql):
     teks = kirim(client, {"K08": "butuh"}).get_data(as_text=True)
     assert "<script>alert(1)</script>" not in teks
     assert "&lt;script&gt;" in teks
+
+
+# ---------------------------------------------------------------------------
+# Akun member (langkah 7, bagian 9.1.2)
+# ---------------------------------------------------------------------------
+
+DATA_DAFTAR = {
+    "username": "siti_01",
+    "email": "Siti@Contoh.test",
+    "no_telp": "0812-3456-7890",
+    "nama_tampilan": "Siti",
+    "password": "rahasia123",
+    "konfirmasi": "rahasia123",
+    "setuju": "ya",
+}
+
+
+def daftar(client, **ubah):
+    data = {**DATA_DAFTAR, **ubah}
+    data = {k: v for k, v in data.items() if v is not None}
+    return client.post("/daftar", data=data)
+
+
+def masuk(client, identitas, password):
+    return client.post("/masuk", data={"identitas": identitas, "password": password})
+
+
+def keluar_sesi(client):
+    with client.session_transaction() as s:
+        s.clear()
+
+
+def test_daftar_berhasil_langsung_masuk(client, sql):
+    resp = daftar(client)
+    assert resp.status_code == 302
+    assert resp.headers["Location"].endswith("/konsultasi")
+    akun = sql("SELECT * FROM pengguna")[0]
+    assert akun["username"] == "siti_01"
+    assert akun["email"] == "siti@contoh.test"          # disimpan huruf kecil
+    assert akun["no_telp"] == "6281234567890"
+    assert akun["nama_tampilan"] == "Siti"
+    assert akun["setuju_pada"]
+    assert akun["password_hash"] != "rahasia123"         # hanya hash
+    assert "rahasia123" not in akun["password_hash"]
+    with client.session_transaction() as s:
+        assert s["pengguna_id"] == akun["id_pengguna"]
+    teks = client.get("/konsultasi").get_data(as_text=True)
+    assert "Halo, Siti" in teks
+
+
+def test_skenario_11_username_sudah_dipakai(client, sql):
+    daftar(client)
+    keluar_sesi(client)
+    resp = daftar(client, username="SITI_01", email="lain@contoh.test")  # beda huruf besar-kecil
+    assert resp.status_code == 400
+    assert "Username sudah dipakai." in resp.get_data(as_text=True)
+    assert jumlah(sql, "pengguna") == 1
+
+
+@pytest.mark.parametrize("ubah, pesan", [
+    ({"password": "pendek", "konfirmasi": "pendek"}, "Kata sandi minimal 8 karakter."),
+    ({"konfirmasi": "berbeda123"}, "Konfirmasi kata sandi tidak sama."),
+])
+def test_skenario_12_kata_sandi_ditolak(client, sql, ubah, pesan):
+    resp = daftar(client, **ubah)
+    assert resp.status_code == 400
+    assert pesan in resp.get_data(as_text=True)
+    assert jumlah(sql, "pengguna") == 0
+
+
+@pytest.mark.parametrize("email", ["bukan-email", "a@b", "spasi @contoh.test", ""])
+def test_skenario_24_email_tidak_valid(client, sql, email):
+    resp = daftar(client, email=email)
+    assert resp.status_code == 400
+    assert "Format email tidak valid." in resp.get_data(as_text=True)
+    assert jumlah(sql, "pengguna") == 0
+
+
+def test_skenario_24_email_sudah_terdaftar(client, sql):
+    daftar(client)
+    keluar_sesi(client)
+    resp = daftar(client, username="orang_lain", email="SITI@contoh.test")
+    assert "Email sudah terdaftar." in resp.get_data(as_text=True)
+    assert jumlah(sql, "pengguna") == 1
+
+
+@pytest.mark.parametrize("nomor", ["08123abc890", "0812345", "+1 555 1234567", "",
+                                   "081234567890123456"])
+def test_skenario_25_telepon_tidak_valid(client, sql, nomor):
+    resp = daftar(client, no_telp=nomor)
+    assert resp.status_code == 400
+    assert "Nomor telepon tidak valid." in resp.get_data(as_text=True)
+    assert jumlah(sql, "pengguna") == 0
+
+
+@pytest.mark.parametrize("nomor", ["081234567890", "+6281234567890", "6281234567890",
+                                   "+62 812-3456-7890"])
+def test_skenario_25_telepon_dinormalkan(client, sql, nomor):
+    assert daftar(client, no_telp=nomor).status_code == 302
+    assert sql("SELECT no_telp FROM pengguna")[0][0] == "6281234567890"
+
+
+def test_skenario_26_tanpa_persetujuan(client, sql):
+    resp = daftar(client, setuju=None)
+    assert resp.status_code == 400
+    assert "Centang persetujuan" in resp.get_data(as_text=True)
+    assert jumlah(sql, "pengguna") == 0
+
+
+def test_form_daftar_memuat_teks_persetujuan_lengkap(client):
+    teks = client.get("/daftar").get_data(as_text=True)
+    assert ("Saya setuju email dan nomor telepon saya digunakan untuk pemulihan akun dan untuk "
+            "dihubungi oleh Rumah Sehat Soteria, tidak dibagikan ke pihak lain, dan saya "
+            "memahami bahwa rekomendasi ini bukan nasihat medis.") in teks
+
+
+def test_form_daftar_gagal_tidak_mengembalikan_kata_sandi(client):
+    teks = daftar(client, email="salah").get_data(as_text=True)
+    assert "rahasia123" not in teks
+    assert 'value="siti_01"' in teks
+
+
+@pytest.mark.parametrize("identitas", ["siti_01", "SITI_01", "siti@contoh.test",
+                                       "Siti@Contoh.Test"])
+def test_masuk_dengan_username_atau_email(client, identitas):
+    daftar(client)
+    keluar_sesi(client)
+    resp = masuk(client, identitas, "rahasia123")
+    assert resp.status_code == 302
+    assert resp.headers["Location"].endswith("/konsultasi")
+
+
+@pytest.mark.parametrize("identitas, sandi", [("siti_01", "salah12345"), ("tidakada", "rahasia123")])
+def test_skenario_6_masuk_gagal_pesan_sama(client, identitas, sandi):
+    daftar(client)
+    keluar_sesi(client)
+    resp = masuk(client, identitas, sandi)
+    assert resp.status_code == 401
+    assert "Nama pengguna atau kata sandi salah." in resp.get_data(as_text=True)
+    with client.session_transaction() as s:
+        assert "pengguna_id" not in s
+
+
+def test_masuk_menghapus_sesi_tamu(client, jadi_tamu):
+    daftar(client)
+    keluar_sesi(client)
+    jadi_tamu()
+    masuk(client, "siti_01", "rahasia123")
+    with client.session_transaction() as s:
+        assert "tamu_id" not in s
+        assert "pengguna_id" in s
+
+
+def test_keluar(client):
+    daftar(client)
+    resp = client.post("/keluar")
+    assert resp.status_code == 302
+    with client.session_transaction() as s:
+        assert "pengguna_id" not in s
+    assert client.get("/riwayat").status_code == 302
+
+
+def test_keluar_hanya_lewat_post(client):
+    daftar(client)
+    assert client.get("/keluar").status_code == 405
+
+
+# ---------------------------------------------------------------------------
+# Riwayat member (skenario 13, 15, 16, 31)
+# ---------------------------------------------------------------------------
+
+def test_skenario_13_konsultasi_member_muncul_di_riwayat(client, sql):
+    daftar(client)
+    kirim(client, {"K01": "sangat", "K05": "butuh"})
+    id_pengguna = sql("SELECT id_pengguna FROM pengguna")[0][0]
+    assert sql("SELECT id_pengguna FROM konsultasi")[0][0] == id_pengguna
+    teks = client.get("/riwayat").get_data(as_text=True)
+    assert "Tujuan: Menurunkan berat badan, Melancarkan pencernaan (sulit BAB)" in teks
+    assert "Produk teratas: Herbal Aloe Concentrate (Aloe Vera) (89,6%, Sangat Sesuai)" in teks
+
+
+def test_riwayat_terbaru_di_atas_dan_detail_bisa_dibuka(client, sql):
+    daftar(client)
+    kirim(client, {"K06": "butuh"})
+    kirim(client, {"K08": "butuh"})
+    sql("UPDATE konsultasi SET tanggal = '2026-11-01 08:00:00' WHERE id_konsultasi = 1")
+    teks = client.get("/riwayat").get_data(as_text=True)
+    assert teks.index("Teh Energi") < teks.index("Collagen Plus")
+    assert "1 November 2026, 08.00" in teks
+    detail = client.get("/riwayat/1")
+    assert detail.status_code == 200
+    isi = detail.get_data(as_text=True)
+    assert "Collagen Plus Powder (Kolagen)" in isi
+    assert "Lihat perhitungan" in isi
+    assert "bukan nasihat medis" in isi
+
+
+def test_skenario_15_riwayat_tanpa_login(client, jadi_tamu):
+    resp = client.get("/riwayat")
+    assert resp.status_code == 302
+    assert resp.headers["Location"].endswith("/masuk")
+    jadi_tamu()  # tamu juga bukan member
+    assert client.get("/riwayat").headers["Location"].endswith("/masuk")
+    assert client.get("/riwayat/1").headers["Location"].endswith("/masuk")
+
+
+def test_skenario_16_riwayat_orang_lain_404(client, jadi_member, jadi_tamu):
+    jadi_member("ani")
+    kirim(client, {"K08": "butuh"})                     # konsultasi 1 milik ani
+    jadi_tamu()
+    kirim(client, {"K07": "butuh"})                     # konsultasi 2 milik tamu
+    jadi_member("budi")
+    for nomor in (1, 2, 999):
+        resp = client.get(f"/riwayat/{nomor}")
+        assert resp.status_code == 404
+        teks = resp.get_data(as_text=True)
+        assert "Tidak ditemukan" in teks
+        assert "Teh Energi" not in teks and "Collagen" not in teks
+    assert "Teh Energi" not in client.get("/riwayat").get_data(as_text=True)
+
+
+def test_skenario_14_konsultasi_tamu_tidak_muncul_di_riwayat_member(client, jadi_tamu,
+                                                                     jadi_member, sql):
+    id_tamu = jadi_tamu()
+    kirim(client, {"K07": "butuh"})
+    baris = sql("SELECT id_pengguna, id_tamu FROM konsultasi")
+    assert [tuple(r) for r in baris] == [(None, id_tamu)]
+    jadi_member()
+    assert "Collagen" not in client.get("/riwayat").get_data(as_text=True)
+
+
+def test_skenario_31_member_tidak_dibatasi(client, jadi_member, sql):
+    jadi_member()
+    for _ in range(7):
+        assert kirim(client, {"K08": "butuh"}).status_code == 200
+    assert jumlah(sql, "konsultasi") == 7
+
+
+def test_email_dan_telepon_tidak_tampil_di_halaman_member(client):
+    daftar(client)
+    kirim(client, {"K08": "butuh"})
+    for alamat in ("/", "/konsultasi", "/hasil/1", "/produk", "/riwayat", "/riwayat/1", "/tentang"):
+        teks = client.get(alamat).get_data(as_text=True)
+        assert "siti@contoh.test" not in teks.lower(), alamat
+        assert "6281234567890" not in teks, alamat

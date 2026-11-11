@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block judul %}Riwayat Saya{% endblock %}
+{% block isi %}
+{% if detail %}
+  <section class="hasil riwayat-detail">
+    <header class="halaman-kepala">
+      <p class="halaman-kepala__kembali"><a href="{{ url_for('riwayat') }}">Kembali ke Riwayat Saya</a></p>
+      <h1>Konsultasi {{ detail.tanggal|tanggal }}</h1>
+      <p>Hasil di bawah ini sama seperti saat konsultasi dilakukan.</p>
+    </header>
+    {% include "_hasil_isi.html" %}
+  </section>
+{% else %}
+  <section class="riwayat">
+    <header class="halaman-kepala">
+      <h1>Riwayat Saya</h1>
+      <p>Konsultasi yang pernah Anda lakukan, terbaru di atas.</p>
+    </header>
+    {% if daftar %}
+      <ul class="daftar-riwayat">
+        {% for r in daftar %}
+          <li class="kartu-riwayat">
+            <a class="kartu-riwayat__tautan" href="{{ url_for('riwayat_detail', id_konsultasi=r.id) }}">
+              <span class="kartu-riwayat__tanggal">{{ r.tanggal|tanggal }}</span>
+              <span class="kartu-riwayat__kebutuhan">Tujuan: {{ r.kebutuhan|join(', ') }}</span>
+              <span class="kartu-riwayat__teratas">
+                {% if r.teratas %}
+                  Produk teratas: {{ r.teratas.nama_produk }} ({{ (r.teratas.nilai_cf * 100)|round(1)|persen }}%, {{ r.teratas.kategori }})
+                {% else %}
+                  Belum ada produk yang cocok
+                {% endif %}
+              </span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="pesan pesan--info">Belum ada konsultasi. Hasil konsultasi Anda akan tersimpan di sini.</p>
+    {% endif %}
+    <p><a class="tombol tombol--utama" href="{{ url_for('konsultasi') }}">Mulai konsultasi</a></p>
+  </section>
+{% endif %}
+{% endblock %}

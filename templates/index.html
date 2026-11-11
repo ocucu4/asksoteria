@@ -6,11 +6,16 @@
   <p>Pilih tujuan Anda dan seberapa besar kebutuhannya. Ask Soteria menghitung tingkat kecocokan
     setiap produk Rumah Sehat Soteria berdasarkan pengalaman pemilik toko.</p>
   <div class="hero__aksi">
-    <a class="tombol tombol--utama" href="/daftar">Daftar</a>
-    <a class="tombol tombol--sekunder" href="/masuk">Masuk</a>
-    <form method="post" action="/tamu">
-      <button type="submit" class="tautan-tombol">Coba sebagai Tamu (5 kali)</button>
-    </form>
+    {% if member %}
+      <a class="tombol tombol--utama" href="{{ url_for('konsultasi') }}">Mulai konsultasi</a>
+      <a class="tombol tombol--sekunder" href="{{ url_for('riwayat') }}">Riwayat Saya</a>
+    {% else %}
+      <a class="tombol tombol--utama" href="{{ url_for('daftar') }}">Daftar</a>
+      <a class="tombol tombol--sekunder" href="{{ url_for('masuk') }}">Masuk</a>
+      <form method="post" action="/tamu">
+        <button type="submit" class="tautan-tombol">Coba sebagai Tamu (5 kali)</button>
+      </form>
+    {% endif %}
   </div>
 </section>
 

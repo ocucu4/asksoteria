@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block judul %}Tidak ditemukan{% endblock %}
+{% block isi %}
+<section class="halaman-kosong">
+  <h1>Tidak ditemukan</h1>
+  <p>Halaman yang Anda cari tidak ada atau tidak dapat dibuka dengan akun ini.</p>
+  <p><a class="tombol tombol--sekunder" href="{{ url_for('beranda') }}">Kembali ke beranda</a></p>
+</section>
+{% endblock %}
