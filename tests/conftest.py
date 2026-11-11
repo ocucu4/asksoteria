@@ -66,3 +66,24 @@ def jadi_member(client, sql):
             s["pengguna_id"] = id_pengguna
         return id_pengguna
     return buat
+
+
+@pytest.fixture(autouse=True)
+def tanpa_smtp(monkeypatch):
+    """Tes tidak pernah mengirim email sungguhan, walaupun variabel SMTP diatur di komputer."""
+    for nama in ("HOST", "PORT", "USER", "PASS", "FROM"):
+        monkeypatch.delenv(f"ASK_SOTERIA_SMTP_{nama}", raising=False)
+
+
+@pytest.fixture
+def kotak_surat(monkeypatch):
+    """Mengganti mailer.kirim_email dengan tiruan; mengembalikan daftar email yang 'terkirim'."""
+    import mailer
+    terkirim = []
+
+    def tiruan(ke, subjek, isi):
+        terkirim.append({"ke": ke, "subjek": subjek, "isi": isi})
+        return True
+
+    monkeypatch.setattr(mailer, "kirim_email", tiruan)
+    return terkirim

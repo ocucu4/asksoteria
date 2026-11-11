@@ -1,5 +1,6 @@
 """Ask Soteria: aplikasi web sistem pakar rekomendasi produk nutrisi (Certainty Factor)."""
 
+import hmac
 import json
 import os
 import re
@@ -8,12 +9,14 @@ import sqlite3
 from functools import wraps
 from pathlib import Path
 
-from flask import (Flask, abort, flash, g, redirect, render_template, request, session,
-                   url_for)
+from flask import (Flask, abort, current_app, flash, g, redirect, render_template, request,
+                   session, url_for)
+from itsdangerous import BadSignature, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import cf
 import db
+import mailer
 
 BASE_DIR = Path(__file__).resolve().parent
 VERSI = "1.0.0"
@@ -81,6 +84,14 @@ BATAS_TAMU = 5
 
 class BatasTamuHabis(Exception):
     """Tamu sudah memakai seluruh jatah percobaan."""
+
+
+# Lupa kata sandi (bagian 9.1.3).
+MASA_BERLAKU_RESET = 30 * 60  # detik
+PESAN_LUPA_TERKIRIM = ("Jika email terdaftar, tautan untuk mengatur ulang kata sandi telah "
+                       "dikirim. Periksa kotak masuk dan folder spam.")
+PESAN_TAUTAN_TIDAK_VALID = "Tautan tidak valid atau sudah kedaluwarsa."
+SUBJEK_RESET = "Atur ulang kata sandi Ask Soteria"
 
 NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus",
               "September", "Oktober", "November", "Desember"]
@@ -247,6 +258,47 @@ def sisa_percobaan_tamu():
 
 def batas_tamu_habis():
     return g.get("tamu") is not None and g.tamu["jumlah_coba"] >= BATAS_TAMU
+
+
+def serializer_reset():
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="reset-sandi")
+
+
+def buat_token_reset(akun):
+    """Token reset berisi id akun dan 12 karakter terakhir hash kata sandi saat ini.
+
+    Karena hash berubah setelah kata sandi diganti, token otomatis hanya bisa dipakai sekali.
+    """
+    return serializer_reset().dumps({"id": akun["id_pengguna"],
+                                     "h": akun["password_hash"][-12:]})
+
+
+def baca_token_reset(conn, token):
+    """Akun pemilik token bila token sah, belum kedaluwarsa, dan belum terpakai; selain itu None."""
+    try:
+        data = serializer_reset().loads(token, max_age=MASA_BERLAKU_RESET)
+    except BadSignature:  # termasuk SignatureExpired
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("id"), int) \
+            or not isinstance(data.get("h"), str):
+        return None
+    akun = conn.execute("SELECT id_pengguna, username, password_hash FROM pengguna "
+                        "WHERE id_pengguna = ?", (data["id"],)).fetchone()
+    if akun is None or not hmac.compare_digest(akun["password_hash"][-12:], data["h"]):
+        return None
+    return akun
+
+
+def isi_email_reset(username, tautan):
+    return (
+        f"Halo {username},\n\n"
+        "Kami menerima permintaan untuk mengatur ulang kata sandi akun Ask Soteria Anda. "
+        "Buka tautan berikut untuk membuat kata sandi baru:\n\n"
+        f"{tautan}\n\n"
+        "Tautan ini berlaku selama 30 menit dan hanya dapat dipakai satu kali.\n\n"
+        "Abaikan email ini jika Anda tidak meminta reset.\n\n"
+        "Salam,\nRumah Sehat Soteria\n"
+    )
 
 
 def mulai_sesi_member(id_pengguna):
@@ -655,6 +707,48 @@ def create_app(config=None):
         # Pesan sama untuk username tidak ada maupun kata sandi salah.
         return render_template("masuk.html", identitas=identitas,
                                galat=PESAN_LOGIN_GAGAL), 401
+
+    @app.route("/lupa-sandi", methods=["GET", "POST"])
+    def lupa_sandi():
+        """Meminta tautan reset. Respons sama persis untuk email terdaftar maupun tidak."""
+        if request.method == "GET":
+            return render_template("lupa_sandi.html", email="", galat=None, terkirim=False)
+        email = request.form.get("email", "").strip().lower()
+        if len(email) > PANJANG_MAKS_EMAIL or not POLA_EMAIL.fullmatch(email):
+            return render_template("lupa_sandi.html", email=email, terkirim=False,
+                                   galat="Masukkan alamat email yang valid."), 400
+        akun = db.get_db().execute(
+            "SELECT id_pengguna, username, email, password_hash FROM pengguna WHERE email = ?",
+            (email,)).fetchone()
+        if akun is not None:
+            tautan = url_for("reset_sandi", token=buat_token_reset(akun), _external=True)
+            mailer.kirim_email(akun["email"], SUBJEK_RESET,
+                               isi_email_reset(akun["username"], tautan))
+        # Isian email tidak ditampilkan kembali agar halaman benar-benar identik.
+        return render_template("lupa_sandi.html", email="", galat=None, terkirim=True,
+                               pesan=PESAN_LUPA_TERKIRIM)
+
+    @app.route("/reset/<token>", methods=["GET", "POST"])
+    def reset_sandi(token):
+        conn = db.get_db()
+        akun = baca_token_reset(conn, token)
+        if akun is None:
+            return render_template("reset_sandi.html", valid=False,
+                                   galat=PESAN_TAUTAN_TIDAK_VALID), 400
+        if request.method == "GET":
+            return render_template("reset_sandi.html", valid=True, galat=None, token=token)
+        pesan = periksa_sandi(request.form.get("password", ""),
+                              request.form.get("konfirmasi", ""))
+        if pesan:
+            return render_template("reset_sandi.html", valid=True, galat=pesan,
+                                   token=token), 400
+        with conn:
+            conn.execute("UPDATE pengguna SET password_hash = ? WHERE id_pengguna = ?",
+                         (generate_password_hash(request.form["password"]),
+                          akun["id_pengguna"]))
+        session.clear()
+        flash("Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.", "berhasil")
+        return redirect(url_for("masuk"))
 
     @app.post("/keluar")
     @member_required

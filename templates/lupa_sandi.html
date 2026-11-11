@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block judul %}Lupa kata sandi{% endblock %}
+{% block isi %}
+<section class="form-akun">
+  <header class="halaman-kepala">
+    <h1>Lupa kata sandi</h1>
+    <p>Masukkan email yang Anda pakai saat mendaftar. Kami akan mengirim tautan untuk membuat
+      kata sandi baru. Tautan berlaku 30 menit.</p>
+  </header>
+
+  {% if terkirim %}
+    <p class="pesan pesan--info" role="status">{{ pesan }}</p>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('lupa_sandi') }}" class="form-akun__form" novalidate>
+    <div class="kolom{% if galat %} kolom--galat{% endif %}">
+      <label class="kolom__label" for="email">Email</label>
+      <input class="kolom__isian" type="email" id="email" name="email" value="{{ email }}"
+             required autocomplete="email"
+             {% if galat %}aria-invalid="true" aria-describedby="email-galat"{% endif %}>
+      {% if galat %}<p class="kolom__galat" id="email-galat">{{ galat }}</p>{% endif %}
+    </div>
+    <button type="submit" class="tombol tombol--utama">Kirim tautan</button>
+  </form>
+
+  <p class="form-akun__alternatif"><a href="{{ url_for('masuk') }}">Kembali ke halaman Masuk</a></p>
+</section>
+{% endblock %}

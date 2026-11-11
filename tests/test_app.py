@@ -828,3 +828,158 @@ def test_navigasi_sesuai_peran(client, jadi_member):
     teks = client.get("/").get_data(as_text=True)
     assert "Halo, rina" in teks and "Riwayat Saya" in teks and "Keluar" in teks
     assert "Coba sebagai Tamu" not in teks
+
+
+# ---------------------------------------------------------------------------
+# Lupa kata sandi (langkah 7b, bagian 9.1.3; skenario 27-30)
+# ---------------------------------------------------------------------------
+
+def minta_reset(client, email):
+    return client.post("/lupa-sandi", data={"email": email})
+
+
+def tautan_dari(surat):
+    m = re.search(r"http://localhost(/reset/\S+)", surat["isi"])
+    assert m, surat["isi"]
+    return m.group(1)
+
+
+def test_skenario_27_respons_sama_email_hanya_untuk_yang_terdaftar(client, kotak_surat):
+    daftar(client)
+    keluar_sesi(client)
+    terdaftar = minta_reset(client, "SITI@contoh.test")
+    tidak_terdaftar = minta_reset(client, "orang.lain@contoh.test")
+    assert terdaftar.status_code == tidak_terdaftar.status_code == 200
+    assert terdaftar.get_data() == tidak_terdaftar.get_data()
+    teks = terdaftar.get_data(as_text=True)
+    assert ("Jika email terdaftar, tautan untuk mengatur ulang kata sandi telah dikirim. "
+            "Periksa kotak masuk dan folder spam.") in teks
+    assert len(kotak_surat) == 1
+    surat = kotak_surat[0]
+    assert surat["ke"] == "siti@contoh.test"
+    assert "30 menit" in surat["isi"]
+    assert "Abaikan email ini jika Anda tidak meminta reset." in surat["isi"]
+    assert "/reset/" not in teks  # tautan tidak pernah tampil di halaman web
+
+
+def test_lupa_sandi_email_tidak_valid(client, kotak_surat):
+    resp = minta_reset(client, "bukan-email")
+    assert resp.status_code == 400
+    assert "Masukkan alamat email yang valid." in resp.get_data(as_text=True)
+    assert kotak_surat == []
+
+
+def test_lupa_sandi_tanpa_smtp_mencetak_tautan_ke_terminal(client, capsys):
+    daftar(client)
+    keluar_sesi(client)
+    resp = minta_reset(client, "siti@contoh.test")
+    keluaran = capsys.readouterr().out
+    assert re.search(r"http://localhost/reset/\S+", keluaran)
+    assert "siti@contoh.test" not in keluaran
+    assert "/reset/" not in resp.get_data(as_text=True)
+
+
+def test_skenario_28_dan_30_reset_sekali_pakai(client, kotak_surat, sql):
+    daftar(client)
+    keluar_sesi(client)
+    minta_reset(client, "siti@contoh.test")
+    tautan = tautan_dari(kotak_surat[0])
+    form = client.get(tautan)
+    assert form.status_code == 200
+    assert "Kata sandi baru" in form.get_data(as_text=True)
+
+    hash_lama = sql("SELECT password_hash FROM pengguna")[0][0]
+    resp = client.post(tautan, data={"password": "sandiBaru99", "konfirmasi": "sandiBaru99"})
+    assert resp.status_code == 302
+    assert resp.headers["Location"].endswith("/masuk")
+    assert "Kata sandi berhasil diubah." in client.get("/masuk").get_data(as_text=True)
+    assert sql("SELECT password_hash FROM pengguna")[0][0] != hash_lama
+
+    # Pemakaian kedua ditolak.
+    for ulang in (client.get(tautan),
+                  client.post(tautan, data={"password": "lainLagi99", "konfirmasi": "lainLagi99"})):
+        assert ulang.status_code == 400
+        teks = ulang.get_data(as_text=True)
+        assert "Tautan tidak valid atau sudah kedaluwarsa." in teks
+        assert 'href="/lupa-sandi"' in teks
+
+    # Skenario 30: kata sandi lama gagal, baru berhasil.
+    assert masuk(client, "siti_01", "rahasia123").status_code == 401
+    assert masuk(client, "siti_01", "sandiBaru99").status_code == 302
+
+
+def test_reset_mengakhiri_sesi_yang_sedang_aktif(client, kotak_surat):
+    daftar(client)                       # masih dalam keadaan login
+    minta_reset(client, "siti@contoh.test")
+    client.post(tautan_dari(kotak_surat[0]),
+                data={"password": "sandiBaru99", "konfirmasi": "sandiBaru99"})
+    with client.session_transaction() as s:
+        assert "pengguna_id" not in s
+
+
+@pytest.mark.parametrize("data, pesan", [
+    ({"password": "pendek", "konfirmasi": "pendek"}, "Kata sandi minimal 8 karakter."),
+    ({"password": "sandiBaru99", "konfirmasi": "beda12345"}, "Konfirmasi kata sandi tidak sama."),
+])
+def test_reset_validasi_kata_sandi(client, kotak_surat, sql, data, pesan):
+    daftar(client)
+    keluar_sesi(client)
+    minta_reset(client, "siti@contoh.test")
+    tautan = tautan_dari(kotak_surat[0])
+    hash_lama = sql("SELECT password_hash FROM pengguna")[0][0]
+    resp = client.post(tautan, data=data)
+    assert resp.status_code == 400
+    assert pesan in resp.get_data(as_text=True)
+    assert sql("SELECT password_hash FROM pengguna")[0][0] == hash_lama
+    assert client.get(tautan).status_code == 200  # tautan masih bisa dipakai
+
+
+def test_skenario_29_tautan_kedaluwarsa(client, kotak_surat, monkeypatch):
+    import time
+    daftar(client)
+    keluar_sesi(client)
+    sekarang = time.time()
+    with monkeypatch.context() as m:
+        m.setattr(time, "time", lambda: sekarang - (30 * 60 + 5))  # dibuat 30 menit 5 detik lalu
+        minta_reset(client, "siti@contoh.test")
+    resp = client.get(tautan_dari(kotak_surat[0]))
+    assert resp.status_code == 400
+    assert "Tautan tidak valid atau sudah kedaluwarsa." in resp.get_data(as_text=True)
+
+
+def test_tautan_29_menit_masih_berlaku(client, kotak_surat, monkeypatch):
+    import time
+    daftar(client)
+    keluar_sesi(client)
+    sekarang = time.time()
+    with monkeypatch.context() as m:
+        m.setattr(time, "time", lambda: sekarang - 29 * 60)
+        minta_reset(client, "siti@contoh.test")
+    assert client.get(tautan_dari(kotak_surat[0])).status_code == 200
+
+
+@pytest.mark.parametrize("ubah", [
+    lambda t: t[:-3] + ("aaa" if not t.endswith("aaa") else "bbb"),   # tanda tangan diubah
+    lambda t: "bukan-token",
+    lambda t: t.replace(".", "", 1),
+])
+def test_skenario_29_token_diubah(client, kotak_surat, ubah):
+    daftar(client)
+    keluar_sesi(client)
+    minta_reset(client, "siti@contoh.test")
+    token = tautan_dari(kotak_surat[0]).rsplit("/", 1)[1]
+    resp = client.get(f"/reset/{ubah(token)}")
+    assert resp.status_code == 400
+    assert "Tautan tidak valid atau sudah kedaluwarsa." in resp.get_data(as_text=True)
+
+
+def test_token_dari_kunci_rahasia_lain_ditolak(client):
+    from itsdangerous import URLSafeTimedSerializer
+    daftar(client)
+    keluar_sesi(client)
+    palsu = URLSafeTimedSerializer("kunci-lain", salt="reset-sandi").dumps({"id": 1, "h": "x" * 12})
+    assert client.get(f"/reset/{palsu}").status_code == 400
+
+
+def test_halaman_masuk_memuat_tautan_lupa_sandi(client):
+    assert 'href="/lupa-sandi"' in client.get("/masuk").get_data(as_text=True)

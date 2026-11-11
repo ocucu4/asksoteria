@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block judul %}Atur ulang kata sandi{% endblock %}
+{% block isi %}
+<section class="form-akun">
+  <header class="halaman-kepala">
+    <h1>Atur ulang kata sandi</h1>
+  </header>
+
+  {% if not valid %}
+    <p class="pesan pesan--galat" role="alert">{{ galat }}</p>
+    <p><a class="tombol tombol--sekunder" href="{{ url_for('lupa_sandi') }}">Minta tautan baru</a></p>
+  {% else %}
+    <p>Buat kata sandi baru untuk akun Anda (minimal 8 karakter).</p>
+    <form method="post" action="{{ url_for('reset_sandi', token=token) }}" class="form-akun__form" novalidate>
+      <div class="kolom{% if galat %} kolom--galat{% endif %}">
+        <label class="kolom__label" for="password">Kata sandi baru</label>
+        <input class="kolom__isian" type="password" id="password" name="password" required
+               autocomplete="new-password"
+               {% if galat %}aria-invalid="true" aria-describedby="password-galat"{% endif %}>
+        {% if galat %}<p class="kolom__galat" id="password-galat">{{ galat }}</p>{% endif %}
+      </div>
+      <div class="kolom">
+        <label class="kolom__label" for="konfirmasi">Ulangi kata sandi baru</label>
+        <input class="kolom__isian" type="password" id="konfirmasi" name="konfirmasi" required
+               autocomplete="new-password">
+      </div>
+      <button type="submit" class="tombol tombol--utama">Simpan kata sandi</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}
