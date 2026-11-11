@@ -1,4 +1,4 @@
-# SPEC — Ask Soteria (versi 6)
+# SPEC — Ask Soteria (versi 7)
 Sistem Pakar Rekomendasi Produk Nutrisi (Certainty Factor) · Python + Flask + SQLite
 
 > **Cara pakai dengan Claude Code:** taruh file ini di root folder proyek, lalu minta:
@@ -9,6 +9,7 @@ Sistem Pakar Rekomendasi Produk Nutrisi (Certainty Factor) · Python + Flask + S
 **Perubahan di versi 4:** (1) pendaftaran member mewajibkan **email dan nomor telepon**; (2) pengunjung harus memilih jalur masuk, daftar, atau **Coba sebagai Tamu** (maksimal 5 konsultasi, setelah itu wajib menjadi member); (3) fitur **lupa kata sandi** lewat email; (4) basis data menjadi sembilan tabel (tambahan `pengguna` dan `tamu`).
 **Perubahan di versi 5:** ditambah bagian 16 (luaran akhir dan pengumpulan, mengikuti Pertemuan 14–15: pengujian lima lapis, dokumentasi, manual book, demo, HKI); bagian 13, 14, dan 15 disesuaikan. Tenggat pengumpulan: **5 Desember 2026 di Edlink**.
 **Perubahan di versi 6:** bagian 11 (Desain tampilan) ditulis ulang menjadi sistem desain berkesan **premium** (token warna dan tipografi, komponen, gerak, aksesibilitas, larangan, dan cara memeriksa); struktur folder, urutan kerja (langkah 9), dan kriteria selesai disesuaikan.
+**Perubahan di versi 7:** (1) angka desimal ditampilkan dengan koma (mis. 89,6%, 0,896); (2) `POST /hasil` menyimpan konsultasi lalu mengarahkan ke `GET /hasil/<id>` (memuat ulang halaman tidak menggandakan data), dengan pemeriksaan kepemilikan untuk member dan tamu; (3) tabel `hasil_konsultasi` mendapat kolom `rincian` (JSON langkah perhitungan) sehingga hasil dan "Lihat perhitungan" di riwayat ditampilkan dari data tersimpan apa adanya, tanpa menghitung ulang; (4) skenario uji 33–35 ditambahkan di 12.2.
 
 ---
 
@@ -339,7 +340,8 @@ CREATE TABLE IF NOT EXISTS hasil_konsultasi (
     id_konsultasi INTEGER NOT NULL REFERENCES konsultasi(id_konsultasi) ON DELETE CASCADE,
     id_produk     INTEGER NOT NULL REFERENCES produk(id_produk),
     nilai_cf      REAL NOT NULL,
-    kategori      TEXT NOT NULL
+    kategori      TEXT NOT NULL,
+    rincian       TEXT NOT NULL DEFAULT '[]'    -- JSON langkah perhitungan CF produk ini
 );
 
 CREATE TABLE IF NOT EXISTS admin (
@@ -394,6 +396,7 @@ Catatan: struktur mengikuti slide Pertemuan 13 (penyakit/gejala/aturan/konsultas
 | hasil_konsultasi | id_hasil | INTEGER PK | |
 | | id_konsultasi, id_produk | INTEGER FK | Produk yang keluar |
 | | nilai_cf, kategori | REAL, TEXT | Nilai akhir dan labelnya |
+| | rincian | TEXT (JSON) | Langkah perhitungan produk ini saat konsultasi disimpan (kebutuhan, nama kebutuhan, CF pakar, CF pengguna, CF aturan, CF gabungan); dipakai untuk "Lihat perhitungan" tanpa menghitung ulang |
 | admin | id_admin | INTEGER PK | |
 | | username, password_hash | TEXT | Hash, bukan kata sandi asli |
 
@@ -430,7 +433,8 @@ Halaman yang memerlukan identitas (member **atau** tamu aktif):
 | Route | Metode | Fungsi |
 |---|---|---|
 | `/konsultasi` | GET | Form: kebutuhan (dari database) dalam bentuk kartu/checkbox. Tiap kebutuhan yang dicentang menampilkan pilihan "Sangat butuh / Butuh / Sedikit butuh" (default: Butuh). Minimal 1 kebutuhan. Untuk tamu tampil "Sisa percobaan: X dari 5". |
-| `/hasil` | POST | Hitung CF dan simpan konsultasi (`id_pengguna` untuk member, `id_tamu` untuk tamu). Untuk tamu, `jumlah_coba` bertambah 1. Tampilkan hasil. |
+| `/hasil` | POST | Hitung CF dan simpan konsultasi (`id_pengguna` untuk member, `id_tamu` untuk tamu) beserta `rincian` perhitungan. Untuk tamu, `jumlah_coba` bertambah 1. Lalu arahkan ke `GET /hasil/<id>`. |
+| `/hasil/<id>` | GET | Tampilkan hasil konsultasi dari data tersimpan. **Hanya pemiliknya:** member dicocokkan dengan `id_pengguna`, tamu dengan `id_tamu` dari sesinya; selain itu 404. Memuat ulang halaman tidak menyimpan konsultasi baru. |
 | `/produk` | GET | Daftar semua produk (termasuk P07 dan P08) |
 
 Khusus member (wajib login member; tanpa login diarahkan ke `/masuk`):
@@ -439,7 +443,7 @@ Khusus member (wajib login member; tanpa login diarahkan ke `/masuk`):
 |---|---|---|
 | `/keluar` | POST | Keluar dari akun member |
 | `/riwayat` | GET | Daftar konsultasi **milik akun itu sendiri** (terbaru di atas): tanggal, kebutuhan yang dipilih, produk teratas |
-| `/riwayat/<id>` | GET | Detail satu konsultasi: pilihan, hasil, dan perhitungan. **Hanya boleh dibuka oleh pemiliknya.** Konsultasi milik akun lain atau milik tamu → halaman "Tidak ditemukan" (404). |
+| `/riwayat/<id>` | GET | Detail satu konsultasi: pilihan, hasil, dan perhitungan, ditampilkan dari data tersimpan (`rincian`) apa adanya tanpa menghitung ulang. **Hanya boleh dibuka oleh pemiliknya.** Konsultasi milik akun lain atau milik tamu → halaman "Tidak ditemukan" (404). |
 
 Navigasi: tamu melihat "Daftar" dan "Masuk" serta sisa percobaan; member melihat nama tampilan (atau username), "Riwayat Saya", dan "Keluar". Di halaman hasil, tamu melihat ajakan: "Daftar atau masuk agar hasil konsultasi tersimpan di Riwayat Saya dan tanpa batas percobaan."
 
@@ -634,7 +638,7 @@ Contoh langkah tes 1: P03 dari K01 = 0.8 × 1.0 = 0.8; dari K05 = 0.8 × 0.6 = 0
 
 | No | Skenario dan input | Hasil yang diharapkan |
 |---|---|---|
-| 1 | Konsultasi: K01 = Sangat butuh, K05 = Butuh | Aloe vera 89.6% (Sangat Sesuai) di urutan pertama |
+| 1 | Konsultasi: K01 = Sangat butuh, K05 = Butuh | Aloe vera 89,6% (Sangat Sesuai) di urutan pertama |
 | 2 | Konsultasi tanpa memilih kebutuhan | Pesan "Pilih minimal satu tujuan." |
 | 3 | POST dengan kode kebutuhan tidak dikenal | Ditolak dengan pesan sopan, tidak error |
 | 4 | Konsultasi valid | Satu baris baru di `konsultasi`, `detail_konsultasi`, dan `hasil_konsultasi` |
@@ -666,6 +670,9 @@ Contoh langkah tes 1: P03 dari K01 = 0.8 × 1.0 = 0.8; dari K05 = 0.8 × 0.6 = 0
 | 30 | Setelah reset, login dengan kata sandi lama dan baru | Lama gagal, baru berhasil |
 | 31 | Member berkonsultasi lebih dari 5 kali | Tidak dibatasi |
 | 32 | Admin membuka `/admin/member`; lalu coba tanpa login admin | Daftar member tampil; tanpa login admin diarahkan ke `/admin/login` |
+| 33 | Setelah konsultasi, halaman hasil dimuat ulang beberapa kali | Hasil tetap tampil; tidak ada baris `konsultasi` baru dan `jumlah_coba` tamu tidak bertambah lagi |
+| 34 | Member atau tamu membuka `/hasil/<id>` milik pengguna lain (menebak nomor) | 404, tidak menampilkan isi |
+| 35 | Admin mengubah CF aturan atau nama kebutuhan, lalu hasil lama dibuka lagi | Hasil dan "Lihat perhitungan" tetap seperti saat konsultasi disimpan |
 
 ### 12.3 Validasi pakar (akurasi)
 Dilakukan bersama pemilik toko, misalnya lewat Google Form atau WA, tidak harus tatap muka.
