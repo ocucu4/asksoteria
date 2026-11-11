@@ -983,3 +983,40 @@ def test_token_dari_kunci_rahasia_lain_ditolak(client):
 
 def test_halaman_masuk_memuat_tautan_lupa_sandi(client):
     assert 'href="/lupa-sandi"' in client.get("/masuk").get_data(as_text=True)
+
+
+# ---------------------------------------------------------------------------
+# ASK_SOTERIA_URL: alamat tetap untuk tautan reset
+# ---------------------------------------------------------------------------
+
+def test_tanpa_url_dasar_memakai_alamat_permintaan(client, kotak_surat):
+    daftar(client)
+    keluar_sesi(client)
+    client.post("/lupa-sandi", data={"email": "siti@contoh.test"},
+                base_url="http://192.168.1.10:5000")
+    assert kotak_surat[0]["isi"].count("http://192.168.1.10:5000/reset/") == 1
+
+
+@pytest.mark.parametrize("url_dasar", ["https://soteria.contoh.id", "https://soteria.contoh.id/"])
+def test_url_dasar_dipakai_dan_host_palsu_diabaikan(tmp_path, kotak_surat, monkeypatch, url_dasar):
+    from app import create_app
+    monkeypatch.setenv("ASK_SOTERIA_URL", url_dasar)
+    app = create_app({"TESTING": True, "SECRET_KEY": "kunci-uji",
+                      "DATABASE": str(tmp_path / "url.db")})
+    client = app.test_client()
+    daftar(client)
+    keluar_sesi(client)
+    client.post("/lupa-sandi", data={"email": "siti@contoh.test"},
+                headers={"Host": "situs-jahat.test"})
+    isi = kotak_surat[0]["isi"]
+    assert "https://soteria.contoh.id/reset/" in isi
+    assert "situs-jahat.test" not in isi
+    assert "contoh.id//reset" not in isi
+
+
+def test_url_dasar_tidak_sah_diabaikan(app, client, kotak_surat):
+    app.config["URL_DASAR"] = "bukan-url"
+    daftar(client)
+    keluar_sesi(client)
+    client.post("/lupa-sandi", data={"email": "siti@contoh.test"})
+    assert "http://localhost/reset/" in kotak_surat[0]["isi"]

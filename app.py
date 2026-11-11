@@ -289,6 +289,19 @@ def baca_token_reset(conn, token):
     return akun
 
 
+def tautan_mutlak(endpoint, **nilai):
+    """Alamat lengkap untuk dikirim lewat email.
+
+    Bila ASK_SOTERIA_URL diatur (http/https), alamat itu yang dipakai sehingga tautan
+    tidak bisa dibelokkan lewat header Host palsu. Bila tidak, dipakai alamat permintaan
+    (aman untuk demo di localhost).
+    """
+    dasar = current_app.config.get("URL_DASAR", "")
+    if re.match(r"https?://[^\s/]+", dasar):
+        return dasar.rstrip("/") + url_for(endpoint, **nilai)
+    return url_for(endpoint, _external=True, **nilai)
+
+
 def isi_email_reset(username, tautan):
     return (
         f"Halo {username},\n\n"
@@ -533,6 +546,8 @@ def create_app(config=None):
     app.config.update(
         # Kunci rahasia hanya dari variabel lingkungan; tanpa itu dibuat acak (pengembangan).
         SECRET_KEY=os.environ.get("ASK_SOTERIA_SECRET") or secrets.token_hex(32),
+        # Alamat publik opsional untuk tautan di email (mis. https://soteria.contoh.id).
+        URL_DASAR=os.environ.get("ASK_SOTERIA_URL", "").strip(),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
     )
@@ -721,7 +736,7 @@ def create_app(config=None):
             "SELECT id_pengguna, username, email, password_hash FROM pengguna WHERE email = ?",
             (email,)).fetchone()
         if akun is not None:
-            tautan = url_for("reset_sandi", token=buat_token_reset(akun), _external=True)
+            tautan = tautan_mutlak("reset_sandi", token=buat_token_reset(akun))
             mailer.kirim_email(akun["email"], SUBJEK_RESET,
                                isi_email_reset(akun["username"], tautan))
         # Isian email tidak ditampilkan kembali agar halaman benar-benar identik.
