@@ -2,6 +2,7 @@
 
 import hmac
 import json
+import math
 import os
 import re
 import secrets
@@ -101,6 +102,9 @@ JENIS_PRODUK = {
     "info": "Informasi saja (tidak dihitung)",
 }
 PANJANG_MAKS = {"nama_produk": 100, "bentuk": 50, "deskripsi": 500, "nama_kebutuhan": 80}
+# Pilihan penilaian di form aturan: nilai form -> (label, CF pakar). "lain" membuka kolom angka.
+PILIHAN_PENILAIAN = {f"{nilai}": (label, nilai) for label, nilai in cf.PENILAIAN_PAKAR.items()}
+PESAN_RENTANG_CF = "Nilai harus lebih dari 0 dan paling besar 1."
 POLA_FOTO = re.compile(r"[A-Za-z0-9_.-]+\.(?:jpg|jpeg|png|webp)", re.IGNORECASE)
 FOLDER_FOTO = BASE_DIR / "static" / "img"
 
@@ -659,6 +663,61 @@ def periksa_kebutuhan(conn, form, id_kebutuhan=None):
     return {"nama_kebutuhan": nama}, galat
 
 
+def label_penilaian(cf_pakar):
+    """0.8 -> 'Cocok sekali'; nilai di luar tiga tingkat -> 'Angka lain'."""
+    for label, nilai in cf.PENILAIAN_PAKAR.items():
+        if abs(nilai - cf_pakar) < 1e-9:
+            return label
+    return "Angka lain"
+
+
+def periksa_aturan(conn, form, id_aturan=None):
+    """Validasi form aturan di server (bagian 9.4). Mengembalikan (data, galat).
+
+    - tujuan harus ada; produk harus ada dan berjenis 'rekomendasi'
+    - CF pakar dari tiga tingkat penilaian, atau "Angka lain" dengan 0 < nilai <= 1
+    - pasangan tujuan-produk tidak boleh ganda
+    """
+    galat = {}
+    id_k = ambil_id(form.get("id_kebutuhan"))
+    id_p = ambil_id(form.get("id_produk"))
+    if id_k is None or conn.execute("SELECT 1 FROM kebutuhan WHERE id_kebutuhan = ?",
+                                    (id_k,)).fetchone() is None:
+        galat["id_kebutuhan"] = "Pilih tujuan."
+    produk = conn.execute("SELECT jenis FROM produk WHERE id_produk = ?",
+                          (id_p,)).fetchone() if id_p is not None else None
+    if produk is None or produk["jenis"] != "rekomendasi":
+        galat["id_produk"] = "Pilih produk dari daftar (hanya produk yang dihitung dalam rekomendasi)."
+
+    penilaian = form.get("penilaian", "")
+    cf_pakar = None
+    if penilaian in PILIHAN_PENILAIAN:
+        cf_pakar = PILIHAN_PENILAIAN[penilaian][1]
+    elif penilaian == "lain":
+        teks = form.get("angka_lain", "").strip().replace(",", ".")
+        if not teks:
+            galat["angka_lain"] = "Isi angkanya bila memilih Angka lain."
+        else:
+            try:
+                cf_pakar = float(teks)
+            except ValueError:
+                cf_pakar = None
+            if cf_pakar is None or not math.isfinite(cf_pakar) or not 0 < cf_pakar <= 1:
+                galat["angka_lain"] = PESAN_RENTANG_CF
+                cf_pakar = None
+            else:
+                cf_pakar = round(cf_pakar, cf.PRESISI)
+    else:
+        galat["penilaian"] = "Pilih salah satu penilaian."
+
+    if "id_kebutuhan" not in galat and "id_produk" not in galat and conn.execute(
+            "SELECT 1 FROM aturan WHERE id_kebutuhan = ? AND id_produk = ? AND id_aturan IS NOT ?",
+            (id_k, id_p, id_aturan)).fetchone():
+        galat["id_produk"] = ("Aturan untuk tujuan dan produk ini sudah ada. "
+                              "Ubah aturan yang sudah ada di tabel.")
+    return {"id_kebutuhan": id_k, "id_produk": id_p, "cf_pakar": cf_pakar}, galat
+
+
 def ambil_id(nilai):
     """Mengubah id dari form/URL menjadi int, atau None bila kosong atau tidak sah."""
     try:
@@ -1036,6 +1095,73 @@ def create_app(config=None):
                              (data["nama_kebutuhan"], id_ubah))
         flash(PESAN_TERSIMPAN, "berhasil")
         return redirect(url_for("admin_kebutuhan"))
+
+    @app.route("/admin/aturan", methods=["GET", "POST"])
+    @admin_required
+    def admin_aturan():
+        """Daftar, tambah, ubah, dan hapus aturan beserta CF pakar (bagian 9.4)."""
+        conn = db.get_db()
+
+        def tampilkan(isian, galat, id_ubah=None, status=200):
+            daftar = conn.execute(
+                "SELECT a.id_aturan, a.cf_pakar, k.kode AS kode_k, k.nama_kebutuhan, "
+                "p.kode AS kode_p, p.nama_produk, p.jenis "
+                "FROM aturan a JOIN kebutuhan k ON k.id_kebutuhan = a.id_kebutuhan "
+                "JOIN produk p ON p.id_produk = a.id_produk ORDER BY k.kode, p.kode").fetchall()
+            return render_template(
+                "admin/aturan.html", daftar=daftar, isian=isian, galat=galat, id_ubah=id_ubah,
+                kebutuhan=daftar_kebutuhan(conn),
+                produk=conn.execute("SELECT id_produk, kode, nama_produk FROM produk "
+                                    "WHERE jenis = 'rekomendasi' ORDER BY kode").fetchall(),
+                pilihan_penilaian=PILIHAN_PENILAIAN, label_penilaian=label_penilaian,
+                tab_aktif="admin_aturan"), status
+
+        if request.method == "GET":
+            id_ubah = ambil_id(request.args.get("ubah"))
+            if id_ubah is None:
+                return tampilkan({"penilaian": ""}, {})
+            baris = conn.execute("SELECT * FROM aturan WHERE id_aturan = ?",
+                                 (id_ubah,)).fetchone()
+            if baris is None:
+                abort(404)
+            kunci = next((k for k, (_, v) in PILIHAN_PENILAIAN.items()
+                          if abs(v - baris["cf_pakar"]) < 1e-9), "lain")
+            isian = {"id_kebutuhan": baris["id_kebutuhan"], "id_produk": baris["id_produk"],
+                     "penilaian": kunci,
+                     "angka_lain": format_cf(baris["cf_pakar"]) if kunci == "lain" else ""}
+            return tampilkan(isian, {}, id_ubah)
+
+        id_aturan = ambil_id(request.form.get("id_aturan"))
+        if id_aturan is not None and conn.execute(
+                "SELECT 1 FROM aturan WHERE id_aturan = ?", (id_aturan,)).fetchone() is None:
+            abort(404)
+
+        if request.form.get("aksi") == "hapus":
+            if id_aturan is None:
+                abort(404)
+            with conn:
+                conn.execute("DELETE FROM aturan WHERE id_aturan = ?", (id_aturan,))
+            flash("Aturan berhasil dihapus.", "berhasil")
+            return redirect(url_for("admin_aturan"))
+
+        data, galat = periksa_aturan(conn, request.form, id_aturan)
+        if galat:
+            isian = {"id_kebutuhan": data["id_kebutuhan"], "id_produk": data["id_produk"],
+                     "penilaian": request.form.get("penilaian", ""),
+                     "angka_lain": request.form.get("angka_lain", "")}
+            return tampilkan(isian, galat, id_aturan, 400)
+        with conn:
+            if id_aturan is None:
+                conn.execute("INSERT INTO aturan (id_kebutuhan, id_produk, cf_pakar) "
+                             "VALUES (?, ?, ?)",
+                             (data["id_kebutuhan"], data["id_produk"], data["cf_pakar"]))
+            else:
+                conn.execute("UPDATE aturan SET id_kebutuhan = ?, id_produk = ?, cf_pakar = ? "
+                             "WHERE id_aturan = ?",
+                             (data["id_kebutuhan"], data["id_produk"], data["cf_pakar"],
+                              id_aturan))
+        flash(PESAN_TERSIMPAN, "berhasil")
+        return redirect(url_for("admin_aturan"))
 
     @app.get("/riwayat")
     @member_required
