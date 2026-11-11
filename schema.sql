@@ -62,7 +62,8 @@ CREATE TABLE IF NOT EXISTS hasil_konsultasi (
     id_konsultasi INTEGER NOT NULL REFERENCES konsultasi(id_konsultasi) ON DELETE CASCADE,
     id_produk     INTEGER NOT NULL REFERENCES produk(id_produk),
     nilai_cf      REAL NOT NULL,
-    kategori      TEXT NOT NULL
+    kategori      TEXT NOT NULL,
+    rincian       TEXT NOT NULL DEFAULT '[]'    -- JSON langkah perhitungan CF produk ini
 );
 
 CREATE TABLE IF NOT EXISTS admin (

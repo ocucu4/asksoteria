@@ -1,16 +1,20 @@
 """Tes aplikasi Flask (skenario bagian 12.2 SPEC ditambahkan bertahap)."""
 
+import json
 import re
 
 import pytest
 
 
-def kirim(client, pilihan):
-    """POST /hasil. pilihan: {kode_kebutuhan: 'sangat' | 'butuh' | 'sedikit'}."""
+def kirim(client, pilihan, ikuti=True):
+    """POST /hasil. pilihan: {kode_kebutuhan: 'sangat' | 'butuh' | 'sedikit'}.
+
+    Secara bawaan mengikuti pengalihan ke GET /hasil/<id>.
+    """
     data = {"kebutuhan": list(pilihan)}
     for kode, tingkat in pilihan.items():
         data[f"tingkat_{kode}"] = tingkat
-    return client.post("/hasil", data=data)
+    return client.post("/hasil", data=data, follow_redirects=ikuti)
 
 
 def urutan_produk(html):
@@ -50,7 +54,7 @@ def test_tanpa_identitas_konsultasi_diarahkan_ke_beranda(client):
 
 
 def test_tanpa_identitas_hasil_diarahkan_dan_tidak_disimpan(client, sql):
-    resp = kirim(client, {"K01": "sangat"})
+    resp = kirim(client, {"K01": "sangat"}, ikuti=False)
     assert resp.status_code == 302
     assert resp.headers["Location"].endswith("/")
     assert jumlah(sql, "konsultasi") == 0
@@ -161,6 +165,107 @@ def test_skenario_10_aturan_baru_mengubah_hasil(client, jadi_tamu, sql):
         "WHERE k.kode = 'K02' AND p.kode = 'P03'")
     sesudah = urutan_produk(kirim(client, {"K02": "sangat"}).get_data(as_text=True))
     assert sesudah == ["P03", "P01"]
+
+
+# ---------------------------------------------------------------------------
+# Pengalihan ke /hasil/<id> dan kepemilikan hasil
+# ---------------------------------------------------------------------------
+
+def id_dari_lokasi(resp):
+    m = re.search(r"/hasil/(\d+)$", resp.headers["Location"])
+    assert m, resp.headers.get("Location")
+    return int(m.group(1))
+
+
+def test_post_hasil_dialihkan_ke_halaman_hasil(client, jadi_tamu, sql):
+    jadi_tamu()
+    resp = kirim(client, {"K01": "sangat"}, ikuti=False)
+    assert resp.status_code == 303
+    id_k = id_dari_lokasi(resp)
+    assert sql("SELECT id_konsultasi FROM konsultasi")[0][0] == id_k
+
+
+def test_muat_ulang_hasil_tidak_menggandakan_data(client, jadi_tamu, sql):
+    id_tamu = jadi_tamu()
+    resp = kirim(client, {"K01": "sangat", "K05": "butuh"}, ikuti=False)
+    alamat = resp.headers["Location"]
+    for _ in range(3):  # pengguna menekan muat ulang tiga kali
+        ulang = client.get(alamat)
+        assert ulang.status_code == 200
+        assert urutan_produk(ulang.get_data(as_text=True)) == ["P03", "P01", "P02", "P05"]
+    assert jumlah(sql, "konsultasi") == 1
+    assert jumlah(sql, "detail_konsultasi") == 2
+    assert jumlah(sql, "hasil_konsultasi") == 4
+    assert sql("SELECT jumlah_coba FROM tamu WHERE id_tamu = ?", (id_tamu,))[0][0] == 1
+
+
+def test_member_tidak_bisa_membuka_hasil_member_lain(client, jadi_member):
+    jadi_member("ani")
+    id_ani = id_dari_lokasi(kirim(client, {"K08": "butuh"}, ikuti=False))
+    assert client.get(f"/hasil/{id_ani}").status_code == 200
+    jadi_member("budi")
+    assert client.get(f"/hasil/{id_ani}").status_code == 404
+    assert client.get(f"/hasil/{id_ani + 1}").status_code == 404  # nomor tebakan
+
+
+def test_tamu_tidak_bisa_membuka_hasil_tamu_lain(client, jadi_tamu):
+    jadi_tamu(token="tamu-a")
+    id_a = id_dari_lokasi(kirim(client, {"K08": "butuh"}, ikuti=False))
+    jadi_tamu(token="tamu-b")
+    assert client.get(f"/hasil/{id_a}").status_code == 404
+
+
+def test_member_dan_tamu_tidak_saling_membuka_hasil(client, jadi_tamu, jadi_member):
+    jadi_tamu()
+    id_tamu_k = id_dari_lokasi(kirim(client, {"K08": "butuh"}, ikuti=False))
+    jadi_member()
+    id_member_k = id_dari_lokasi(kirim(client, {"K07": "butuh"}, ikuti=False))
+    assert client.get(f"/hasil/{id_tamu_k}").status_code == 404
+    with client.session_transaction() as s:
+        s.clear()
+        s["tamu_id"] = 1
+    assert client.get(f"/hasil/{id_member_k}").status_code == 404
+    assert client.get(f"/hasil/{id_tamu_k}").status_code == 200
+
+
+def test_hasil_tanpa_identitas_diarahkan_ke_beranda(client, jadi_tamu):
+    jadi_tamu()
+    id_k = id_dari_lokasi(kirim(client, {"K08": "butuh"}, ikuti=False))
+    with client.session_transaction() as s:
+        s.clear()
+    resp = client.get(f"/hasil/{id_k}")
+    assert resp.status_code == 302
+    assert resp.headers["Location"].endswith("/")
+
+
+# ---------------------------------------------------------------------------
+# Rincian perhitungan tersimpan (kolom hasil_konsultasi.rincian)
+# ---------------------------------------------------------------------------
+
+def test_rincian_tersimpan_sebagai_json(client, jadi_tamu, sql):
+    jadi_tamu()
+    kirim(client, {"K01": "sangat", "K05": "butuh"})
+    baris = sql("SELECT h.rincian FROM hasil_konsultasi h JOIN produk p USING (id_produk) "
+                "WHERE p.kode = 'P03'")
+    assert json.loads(baris[0][0]) == [
+        {"kebutuhan": "K01", "nama_kebutuhan": "Menurunkan berat badan",
+         "cf_pakar": 0.8, "cf_user": 1.0, "nilai": 0.8, "gabungan": 0.8},
+        {"kebutuhan": "K05", "nama_kebutuhan": "Melancarkan pencernaan (sulit BAB)",
+         "cf_pakar": 0.8, "cf_user": 0.6, "nilai": 0.48, "gabungan": 0.896},
+    ]
+
+
+def test_hasil_lama_tampil_apa_adanya_setelah_aturan_diubah(client, jadi_tamu, sql):
+    jadi_tamu()
+    alamat = kirim(client, {"K01": "sangat", "K05": "butuh"}, ikuti=False).headers["Location"]
+    # Admin kemudian mengubah CF aturan dan nama kebutuhan.
+    sql("UPDATE aturan SET cf_pakar = 0.4")
+    sql("UPDATE kebutuhan SET nama_kebutuhan = 'Nama baru' WHERE kode = 'K05'")
+    teks = client.get(alamat).get_data(as_text=True)
+    p03 = bagian_perhitungan(teks, "P03")
+    assert "0,8 + 0,48 × (1 − 0,8) = 0,896" in p03
+    assert "Melancarkan pencernaan (sulit BAB) (Butuh) →" in p03
+    assert "89,6%" in teks
 
 
 # ---------------------------------------------------------------------------

@@ -77,6 +77,29 @@ def test_init_db_tidak_mengembalikan_aturan_yang_dihapus_admin(tmp_path):
         c.close()
 
 
+def test_basis_data_lama_mendapat_kolom_rincian(tmp_path):
+    path = tmp_path / "lama.db"
+    c = sqlite3.connect(path)
+    c.executescript("""
+        CREATE TABLE hasil_konsultasi (
+            id_hasil INTEGER PRIMARY KEY AUTOINCREMENT,
+            id_konsultasi INTEGER NOT NULL, id_produk INTEGER NOT NULL,
+            nilai_cf REAL NOT NULL, kategori TEXT NOT NULL);
+        INSERT INTO hasil_konsultasi (id_konsultasi, id_produk, nilai_cf, kategori)
+            VALUES (1, 1, 0.8, 'Sesuai');
+    """)
+    c.close()
+    db.init_db(path)
+    db.init_db(path)  # tetap idempoten
+    c = db.sambung(path)
+    try:
+        kolom = [r["name"] for r in c.execute("PRAGMA table_info(hasil_konsultasi)")]
+        assert kolom.count("rincian") == 1
+        assert c.execute("SELECT rincian FROM hasil_konsultasi").fetchone()[0] == "[]"
+    finally:
+        c.close()
+
+
 def test_foreign_key_aktif(conn):
     assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
     with pytest.raises(sqlite3.IntegrityError):

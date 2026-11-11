@@ -40,12 +40,25 @@ def init_db(path):
     conn = sambung(path)
     try:
         conn.executescript(SKEMA.read_text(encoding="utf-8"))
+        perbarui_skema(conn)
         jumlah_k = conn.execute("SELECT COUNT(*) FROM kebutuhan").fetchone()[0]
         jumlah_p = conn.execute("SELECT COUNT(*) FROM produk").fetchone()[0]
         if jumlah_k == 0 and jumlah_p == 0:
             isi_data_awal(conn)
     finally:
         conn.close()
+
+
+def perbarui_skema(conn):
+    """Menambah kolom baru pada basis data lama (CREATE IF NOT EXISTS tidak menambah kolom).
+
+    Saat ini: kolom hasil_konsultasi.rincian (JSON langkah perhitungan).
+    """
+    kolom = {r["name"] for r in conn.execute("PRAGMA table_info(hasil_konsultasi)")}
+    if "rincian" not in kolom:
+        with conn:
+            conn.execute("ALTER TABLE hasil_konsultasi "
+                         "ADD COLUMN rincian TEXT NOT NULL DEFAULT '[]'")
 
 
 def isi_data_awal(conn):

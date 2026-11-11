@@ -1,11 +1,13 @@
 """Ask Soteria: aplikasi web sistem pakar rekomendasi produk nutrisi (Certainty Factor)."""
 
+import json
 import os
 import secrets
 from functools import wraps
 from pathlib import Path
 
-from flask import Flask, flash, g, redirect, render_template, request, session, url_for
+from flask import (Flask, abort, flash, g, redirect, render_template, request, session,
+                   url_for)
 
 import cf
 import db
@@ -110,7 +112,7 @@ def daftar_kebutuhan(conn):
 
 
 def muat_basis_pengetahuan(conn):
-    """Membaca aturan dan nama produk untuk hitung_cf.
+    """Membaca aturan dan produk untuk hitung_cf.
 
     Hanya produk berjenis 'rekomendasi' yang ikut dihitung; produk 'tambahan' dan 'info'
     tidak pernah masuk perhitungan walaupun ada aturan yang menunjuknya.
@@ -123,7 +125,7 @@ def muat_basis_pengetahuan(conn):
             "WHERE p.jenis = 'rekomendasi' ORDER BY p.kode"):
         aturan.setdefault(r["kode_k"], {})[r["kode_p"]] = r["cf_pakar"]
     produk = {r["kode"]: r for r in conn.execute(
-        "SELECT id_produk, kode, nama_produk, bentuk, deskripsi, jenis, foto FROM produk")}
+        "SELECT id_produk, kode, nama_produk, jenis FROM produk")}
     return aturan, produk
 
 
@@ -168,87 +170,28 @@ def label_tingkat(nilai_cf):
     return format_cf(nilai_cf)
 
 
-def susun_tampilan_hasil(pilihan_cf, hasil, langkah, kebutuhan, produk):
-    """Menyiapkan data halaman hasil dari keluaran hitung_cf (bagian 9.3)."""
-    nama_k = {k["kode"]: k["nama_kebutuhan"] for k in kebutuhan}
-    ringkasan = [{"nama": nama_k[kode], "tingkat": label_tingkat(nilai)}
-                 for kode, nilai in pilihan_cf.items()]
+def buat_rincian(kode_produk, langkah, nama_k):
+    """Langkah perhitungan satu produk dalam bentuk yang disimpan sebagai JSON.
 
-    kartu = []
-    for h in hasil:
-        p = produk[h["kode"]]
-        alasan = [nama_k[l["kebutuhan"]] for l in langkah if l["produk"] == h["kode"]]
-        kartu.append({
-            "kode": p["kode"],
-            "nama": p["nama_produk"],
-            "bentuk": p["bentuk"],
-            "deskripsi": p["deskripsi"],
-            "foto": p["foto"],
-            "cf": h["cf"],
-            "persen": h["persen"],
-            "label": h["label"],
-            "alasan": alasan,
-        })
-
-    perhitungan = susun_perhitungan(hasil, langkah, nama_k, produk, pilihan_cf)
-
-    # PPP tampil bila F1 berlabel Sesuai atau lebih dan pengguna memilih K01, K02, atau K03.
-    f1 = next((h for h in hasil if h["kode"] == KODE_F1), None)
-    tampil_ppp = (
-        f1 is not None
-        and f1["label"] in ("Sesuai", "Sangat Sesuai")
-        and bool(KEBUTUHAN_PEMICU_PPP & set(pilihan_cf))
-        and KODE_PPP in produk and produk[KODE_PPP]["jenis"] == "tambahan"
-    )
-    return {"ringkasan": ringkasan, "kartu": kartu, "tampil_ppp": tampil_ppp,
-            "perhitungan": perhitungan}
-
-
-def susun_perhitungan(hasil, langkah, nama_k, produk, pilihan_cf):
-    """Mengelompokkan langkah hitung_cf per produk untuk fitur "Lihat perhitungan" (9.3 no. 5).
-
-    Urutan produk mengikuti urutan hasil; urutan baris mengikuti urutan penggabungan CF.
-    Setiap baris memuat rumus yang dipakai agar alasan munculnya produk bisa ditelusuri.
+    Nama kebutuhan ikut disimpan agar riwayat tetap tampil apa adanya walaupun
+    data kebutuhan diubah admin di kemudian hari.
     """
-    kelompok = []
-    for h in hasil:
-        baris, lama = [], None
-        for l in langkah:
-            if l["produk"] != h["kode"]:
-                continue
-            if lama is None:
-                rumus = f"{format_cf(l['nilai'])} (nilai awal)"
-            else:
-                rumus = (f"{format_cf(lama)} + {format_cf(l['nilai'])} × "
-                         f"(1 − {format_cf(lama)}) = {format_cf(l['gabungan'])}")
-            baris.append({
-                "kebutuhan": nama_k[l["kebutuhan"]],
-                "tingkat": label_tingkat(pilihan_cf[l["kebutuhan"]]),
-                "cf_pakar": l["cf_pakar"],
-                "cf_user": l["cf_user"],
-                "nilai": l["nilai"],
-                "gabungan": l["gabungan"],
-                "rumus": rumus,
-            })
-            lama = l["gabungan"]
-        kelompok.append({
-            "kode": h["kode"],
-            "nama": produk[h["kode"]]["nama_produk"],
-            "cf": h["cf"],
-            "persen": h["persen"],
-            "label": h["label"],
-            "baris": baris,
-        })
-    return kelompok
+    return [{"kebutuhan": l["kebutuhan"], "nama_kebutuhan": nama_k[l["kebutuhan"]],
+             "cf_pakar": l["cf_pakar"], "cf_user": l["cf_user"],
+             "nilai": l["nilai"], "gabungan": l["gabungan"]}
+            for l in langkah if l["produk"] == kode_produk]
 
 
-def simpan_konsultasi(conn, pilihan_cf, hasil, kebutuhan, produk, id_pengguna=None, id_tamu=None):
-    """Menyimpan satu konsultasi beserta pilihan dan hasilnya dalam satu transaksi.
+def simpan_konsultasi(conn, pilihan_cf, hasil, langkah, kebutuhan, produk,
+                      id_pengguna=None, id_tamu=None):
+    """Menyimpan satu konsultasi beserta pilihan, hasil, dan rincian perhitungannya.
 
-    Tepat satu pemilik: id_pengguna (member) atau id_tamu (tamu). Untuk tamu,
-    jumlah_coba bertambah 1 di transaksi yang sama.
+    Semua dalam satu transaksi. Tepat satu pemilik: id_pengguna (member) atau id_tamu
+    (tamu). Untuk tamu, jumlah_coba bertambah 1 di transaksi yang sama.
+    Mengembalikan id_konsultasi.
     """
     id_k = {k["kode"]: k["id_kebutuhan"] for k in kebutuhan}
+    nama_k = {k["kode"]: k["nama_kebutuhan"] for k in kebutuhan}
     with conn:
         cur = conn.execute("INSERT INTO konsultasi (id_pengguna, id_tamu) VALUES (?, ?)",
                            (id_pengguna, id_tamu))
@@ -256,14 +199,97 @@ def simpan_konsultasi(conn, pilihan_cf, hasil, kebutuhan, produk, id_pengguna=No
         conn.executemany(
             "INSERT INTO detail_konsultasi (id_konsultasi, id_kebutuhan, cf_user) VALUES (?, ?, ?)",
             [(id_konsultasi, id_k[kode], nilai) for kode, nilai in pilihan_cf.items()])
+        # Baris hasil disisipkan sesuai urutan peringkat; id_hasil menjaga urutan itu.
         conn.executemany(
-            "INSERT INTO hasil_konsultasi (id_konsultasi, id_produk, nilai_cf, kategori) "
-            "VALUES (?, ?, ?, ?)",
-            [(id_konsultasi, produk[h["kode"]]["id_produk"], h["cf"], h["label"]) for h in hasil])
+            "INSERT INTO hasil_konsultasi (id_konsultasi, id_produk, nilai_cf, kategori, rincian) "
+            "VALUES (?, ?, ?, ?, ?)",
+            [(id_konsultasi, produk[h["kode"]]["id_produk"], h["cf"], h["label"],
+              json.dumps(buat_rincian(h["kode"], langkah, nama_k), ensure_ascii=False))
+             for h in hasil])
         if id_tamu is not None:
             conn.execute("UPDATE tamu SET jumlah_coba = jumlah_coba + 1 WHERE id_tamu = ?",
                          (id_tamu,))
     return id_konsultasi
+
+
+def susun_perhitungan(rincian):
+    """Menambahkan teks rumus pada setiap langkah tersimpan (tanpa menghitung ulang CF)."""
+    baris, lama = [], None
+    for r in rincian:
+        if lama is None:
+            rumus = f"{format_cf(r['nilai'])} (nilai awal)"
+        else:
+            rumus = (f"{format_cf(lama)} + {format_cf(r['nilai'])} × "
+                     f"(1 − {format_cf(lama)}) = {format_cf(r['gabungan'])}")
+        baris.append({**r, "tingkat": label_tingkat(r["cf_user"]), "rumus": rumus})
+        lama = r["gabungan"]
+    return baris
+
+
+def muat_tampilan_konsultasi(conn, id_konsultasi):
+    """Menyusun data halaman hasil dari data tersimpan (bagian 9.3), apa adanya.
+
+    Dipakai oleh /hasil/<id> dan /riwayat/<id>. Tidak menghitung ulang CF, sehingga
+    perubahan aturan oleh admin tidak mengubah hasil konsultasi yang sudah lalu.
+    """
+    detail = conn.execute(
+        "SELECT k.kode, k.nama_kebutuhan, d.cf_user FROM detail_konsultasi d "
+        "JOIN kebutuhan k ON k.id_kebutuhan = d.id_kebutuhan "
+        "WHERE d.id_konsultasi = ? ORDER BY d.id_detail", (id_konsultasi,)).fetchall()
+    ringkasan = [{"nama": d["nama_kebutuhan"], "tingkat": label_tingkat(d["cf_user"])}
+                 for d in detail]
+
+    kartu = []
+    for h in conn.execute(
+            "SELECT p.kode, p.nama_produk, p.bentuk, p.deskripsi, p.foto, "
+            "h.nilai_cf, h.kategori, h.rincian FROM hasil_konsultasi h "
+            "JOIN produk p ON p.id_produk = h.id_produk "
+            "WHERE h.id_konsultasi = ? ORDER BY h.id_hasil", (id_konsultasi,)):
+        rincian = json.loads(h["rincian"] or "[]")
+        kartu.append({
+            "kode": h["kode"],
+            "nama": h["nama_produk"],
+            "bentuk": h["bentuk"],
+            "deskripsi": h["deskripsi"],
+            "foto": h["foto"],
+            "cf": h["nilai_cf"],
+            "persen": round(h["nilai_cf"] * 100, 1),
+            "label": h["kategori"],
+            "alasan": [r["nama_kebutuhan"] for r in rincian],
+            "perhitungan": susun_perhitungan(rincian),
+        })
+
+    # PPP tampil bila F1 berlabel Sesuai atau lebih dan pengguna memilih K01, K02, atau K03.
+    f1 = next((k for k in kartu if k["kode"] == KODE_F1), None)
+    ppp = conn.execute("SELECT 1 FROM produk WHERE kode = ? AND jenis = 'tambahan'",
+                       (KODE_PPP,)).fetchone()
+    tampil_ppp = (
+        f1 is not None
+        and f1["label"] in ("Sesuai", "Sangat Sesuai")
+        and bool(KEBUTUHAN_PEMICU_PPP & {d["kode"] for d in detail})
+        and ppp is not None
+    )
+    return {"ringkasan": ringkasan, "kartu": kartu, "tampil_ppp": tampil_ppp,
+            "pesan_kosong": PESAN_TIDAK_ADA_HASIL, "teks_ppp": TEKS_PPP}
+
+
+def cari_konsultasi_milik_pengunjung(conn, id_konsultasi):
+    """Konsultasi hanya dikembalikan bila milik pengunjung saat ini; selain itu None.
+
+    Member dicocokkan dengan id_pengguna dari sesi, tamu dengan id_tamu dari sesi.
+    Nomor di URL saja tidak cukup untuk membuka konsultasi.
+    """
+    if g.member is not None:
+        return conn.execute(
+            "SELECT id_konsultasi, tanggal FROM konsultasi "
+            "WHERE id_konsultasi = ? AND id_pengguna = ?",
+            (id_konsultasi, g.member["id_pengguna"])).fetchone()
+    if g.tamu is not None:
+        return conn.execute(
+            "SELECT id_konsultasi, tanggal FROM konsultasi "
+            "WHERE id_konsultasi = ? AND id_tamu = ?",
+            (id_konsultasi, g.tamu["id_tamu"])).fetchone()
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -313,7 +339,11 @@ def create_app(config=None):
     @app.post("/hasil")
     @identitas_required
     def hasil():
-        """Proses konsultasi: validasi pilihan, hitung CF, simpan, lalu tampilkan hasil."""
+        """Proses konsultasi: validasi pilihan, hitung CF, simpan, lalu arahkan ke hasilnya.
+
+        Pengalihan ke GET /hasil/<id> mencegah konsultasi tersimpan dua kali saat halaman
+        hasil dimuat ulang.
+        """
         conn = db.get_db()
         kebutuhan = daftar_kebutuhan(conn)
         pilihan, galat = baca_pilihan(request.form, kebutuhan)
@@ -331,14 +361,21 @@ def create_app(config=None):
         nama_produk = {kode: p["nama_produk"] for kode, p in produk.items()}
         hasil_cf, langkah = cf.hitung_cf(pilihan_cf, aturan, nama_produk)
 
-        simpan_konsultasi(
-            conn, pilihan_cf, hasil_cf, kebutuhan, produk,
+        id_konsultasi = simpan_konsultasi(
+            conn, pilihan_cf, hasil_cf, langkah, kebutuhan, produk,
             id_pengguna=g.member["id_pengguna"] if g.member else None,
             id_tamu=g.tamu["id_tamu"] if g.member is None else None,
         )
-        data = susun_tampilan_hasil(pilihan_cf, hasil_cf, langkah, kebutuhan, produk)
-        return render_template("hasil.html", pesan_kosong=PESAN_TIDAK_ADA_HASIL,
-                               teks_ppp=TEKS_PPP, adalah_tamu=g.member is None, **data)
+        return redirect(url_for("lihat_hasil", id_konsultasi=id_konsultasi), code=303)
+
+    @app.get("/hasil/<int:id_konsultasi>")
+    @identitas_required
+    def lihat_hasil(id_konsultasi):
+        conn = db.get_db()
+        if cari_konsultasi_milik_pengunjung(conn, id_konsultasi) is None:
+            abort(404)
+        return render_template("hasil.html", adalah_tamu=g.member is None,
+                               **muat_tampilan_konsultasi(conn, id_konsultasi))
 
     return app
 
