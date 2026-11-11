@@ -1,16 +1,20 @@
 """Koneksi SQLite, pembuatan tabel, dan pengisian data awal Ask Soteria.
 
 Perintah terminal:
-    python db.py init   membuat tabel dan mengisi data awal (aman dijalankan ulang)
-    python db.py cek    menampilkan isi ringkas basis data
+    python db.py init         membuat tabel dan mengisi data awal (aman dijalankan ulang)
+    python db.py cek          menampilkan isi ringkas basis data
+    python db.py buat-admin   membuat akun admin (atau mengganti kata sandinya)
 """
 
+import getpass
 import os
+import re
 import sqlite3
 import sys
 from pathlib import Path
 
 from flask import current_app, g
+from werkzeug.security import generate_password_hash
 
 import seed_data
 
@@ -123,6 +127,71 @@ def cek(path):
         conn.close()
 
 
+POLA_USERNAME_ADMIN = re.compile(r"[A-Za-z0-9._]{4,30}")
+PANJANG_MIN_SANDI_ADMIN = 8
+
+
+def admin_ada(path, username):
+    conn = sambung(path)
+    try:
+        return conn.execute("SELECT 1 FROM admin WHERE lower(username) = lower(?)",
+                            (username,)).fetchone() is not None
+    finally:
+        conn.close()
+
+
+def simpan_admin(path, username, password):
+    """Membuat akun admin, atau mengganti kata sandinya bila username sudah ada.
+
+    Hanya hash kata sandi yang disimpan. Mengembalikan "dibuat" atau "diperbarui".
+    Melempar ValueError dengan pesan yang bisa ditampilkan bila isian tidak memenuhi syarat.
+    """
+    if not POLA_USERNAME_ADMIN.fullmatch(username or ""):
+        raise ValueError("Username 4-30 karakter, hanya huruf, angka, titik, atau garis bawah.")
+    if len(password or "") < PANJANG_MIN_SANDI_ADMIN:
+        raise ValueError(f"Kata sandi minimal {PANJANG_MIN_SANDI_ADMIN} karakter.")
+    init_db(path)
+    conn = sambung(path)
+    try:
+        with conn:
+            cur = conn.execute("UPDATE admin SET password_hash = ? WHERE lower(username) = lower(?)",
+                               (generate_password_hash(password), username))
+            if cur.rowcount:
+                return "diperbarui"
+            conn.execute("INSERT INTO admin (username, password_hash) VALUES (?, ?)",
+                         (username, generate_password_hash(password)))
+            return "dibuat"
+    finally:
+        conn.close()
+
+
+def perintah_buat_admin(path, masukan=input, sandi=getpass.getpass):
+    """Perintah interaktif `python db.py buat-admin`. Kata sandi diketik tanpa ditampilkan."""
+    print("Membuat akun admin Ask Soteria.")
+    username = masukan("Username admin: ").strip()
+    if not POLA_USERNAME_ADMIN.fullmatch(username):
+        print("Username 4-30 karakter, hanya huruf, angka, titik, atau garis bawah. "
+              "Tidak ada perubahan.")
+        return 1
+    init_db(path)
+    if admin_ada(path, username):
+        jawab = masukan(f"Admin '{username}' sudah ada. Ganti kata sandinya? (y/t): ").strip().lower()
+        if jawab != "y":
+            print("Dibatalkan. Tidak ada perubahan.")
+            return 1
+    kata_sandi = sandi(f"Kata sandi (minimal {PANJANG_MIN_SANDI_ADMIN} karakter): ")
+    if kata_sandi != sandi("Ulangi kata sandi: "):
+        print("Kata sandi tidak sama. Tidak ada perubahan.")
+        return 1
+    try:
+        hasil = simpan_admin(path, username, kata_sandi)
+    except ValueError as galat:
+        print(f"{galat} Tidak ada perubahan.")
+        return 1
+    print(f"Akun admin '{username}' berhasil {hasil}.")
+    return 0
+
+
 def main(argv):
     perintah = argv[1] if len(argv) > 1 else ""
     if perintah == "init":
@@ -131,6 +200,8 @@ def main(argv):
     elif perintah == "cek":
         init_db(DB_BAWAAN)
         cek(DB_BAWAAN)
+    elif perintah == "buat-admin":
+        return perintah_buat_admin(DB_BAWAAN)
     else:
         print(__doc__)
         return 1

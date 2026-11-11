@@ -212,7 +212,13 @@ def muat_identitas():
     """
     g.member = None
     g.tamu = None
+    g.admin = None
     conn = db.get_db()
+    if "admin_id" in session:
+        g.admin = conn.execute("SELECT id_admin, username FROM admin WHERE id_admin = ?",
+                               (session["admin_id"],)).fetchone()
+        if g.admin is None:
+            session.pop("admin_id", None)
     if "pengguna_id" in session:
         g.member = conn.execute(
             "SELECT id_pengguna, username, nama_tampilan FROM pengguna WHERE id_pengguna = ?",
@@ -262,6 +268,21 @@ def identitas_required(fungsi):
         if g.member is None and g.tamu is None:
             flash(PESAN_PILIH_JALUR, "info")
             return redirect(url_for("beranda"))
+        return fungsi(*args, **kwargs)
+    return pembungkus
+
+
+def admin_required(fungsi):
+    """Halaman admin; tanpa sesi admin diarahkan ke /admin/login.
+
+    Sesi admin (session["admin_id"]) terpisah dari sesi member (session["pengguna_id"]),
+    sehingga login sebagai member tidak memberi akses admin.
+    """
+    @wraps(fungsi)
+    def pembungkus(*args, **kwargs):
+        if g.admin is None:
+            flash("Silakan masuk sebagai admin.", "info")
+            return redirect(url_for("admin_login"))
         return fungsi(*args, **kwargs)
     return pembungkus
 
@@ -598,6 +619,7 @@ def create_app(config=None):
             "peringatan_singkat": PERINGATAN_SINGKAT,
             "member": g.get("member"),
             "tamu": g.get("tamu"),
+            "admin": g.get("admin"),
             "sisa_tamu": sisa_percobaan_tamu(),
             "batas_tamu": BATAS_TAMU,
         }
@@ -805,6 +827,45 @@ def create_app(config=None):
         session.clear()
         flash("Anda telah keluar.", "berhasil")
         return redirect(url_for("beranda"))
+
+    # ---------------- Admin (bagian 9.2) ----------------
+
+    @app.route("/admin/login", methods=["GET", "POST"])
+    def admin_login():
+        if request.method == "GET":
+            return render_template("admin/login.html", username="", galat=None)
+        username = request.form.get("username", "").strip()
+        sandi = request.form.get("password", "")
+        akun = db.get_db().execute(
+            "SELECT id_admin, password_hash FROM admin WHERE lower(username) = lower(?)",
+            (username,)).fetchone()
+        hash_cek = akun["password_hash"] if akun else HASH_SAMARAN
+        if check_password_hash(hash_cek, sandi) and akun:
+            session.clear()
+            session["admin_id"] = akun["id_admin"]
+            flash("Anda masuk sebagai admin.", "berhasil")
+            return redirect(url_for("admin_dashboard"))
+        return render_template("admin/login.html", username=username,
+                               galat=PESAN_LOGIN_GAGAL), 401
+
+    @app.post("/admin/logout")
+    @admin_required
+    def admin_logout():
+        session.clear()
+        flash("Anda telah keluar dari halaman admin.", "berhasil")
+        return redirect(url_for("admin_login"))
+
+    @app.get("/admin")
+    @admin_required
+    def admin_dashboard():
+        conn = db.get_db()
+        jumlah = {}
+        # Nama tabel dari daftar tetap ini, bukan dari input pengguna.
+        for kunci, tabel in (("produk", "produk"), ("kebutuhan", "kebutuhan"),
+                             ("aturan", "aturan"), ("konsultasi", "konsultasi"),
+                             ("member", "pengguna")):
+            jumlah[kunci] = conn.execute(f"SELECT COUNT(*) FROM {tabel}").fetchone()[0]
+        return render_template("admin/dashboard.html", jumlah=jumlah)
 
     @app.get("/riwayat")
     @member_required

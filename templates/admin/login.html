@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block judul %}Masuk admin{% endblock %}
+{% block isi %}
+<section class="form-akun admin">
+  <header class="halaman-kepala">
+    <h1>Masuk sebagai admin</h1>
+    <p>Halaman ini khusus pemilik toko dan pegawai Rumah Sehat Soteria.</p>
+  </header>
+
+  {% if galat %}
+    <p class="pesan pesan--galat" role="alert">{{ galat }}</p>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('admin_login') }}" class="form-akun__form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="kolom">
+      <label class="kolom__label" for="username">Username admin</label>
+      <input class="kolom__isian" type="text" id="username" name="username" value="{{ username }}"
+             required autocomplete="username">
+    </div>
+    <div class="kolom">
+      <label class="kolom__label" for="password">Kata sandi</label>
+      <input class="kolom__isian" type="password" id="password" name="password" required
+             autocomplete="current-password">
+    </div>
+    <button type="submit" class="tombol tombol--utama">Masuk</button>
+  </form>
+</section>
+{% endblock %}

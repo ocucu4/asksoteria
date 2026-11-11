@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block judul %}Admin{% endblock %}
+{% block isi %}
+{% set tab_aktif = "admin_dashboard" %}
+<section class="admin">
+  <header class="halaman-kepala">
+    <h1>Halaman admin</h1>
+    <p>Kelola produk, tujuan, dan aturan rekomendasi tanpa mengubah kode.</p>
+  </header>
+  {% include "admin/_tab.html" %}
+
+  <ul class="ringkasan-admin">
+    <li class="ringkasan-admin__item"><span class="ringkasan-admin__angka">{{ jumlah.produk }}</span> produk</li>
+    <li class="ringkasan-admin__item"><span class="ringkasan-admin__angka">{{ jumlah.kebutuhan }}</span> tujuan (kebutuhan)</li>
+    <li class="ringkasan-admin__item"><span class="ringkasan-admin__angka">{{ jumlah.aturan }}</span> aturan</li>
+    <li class="ringkasan-admin__item"><span class="ringkasan-admin__angka">{{ jumlah.konsultasi }}</span> konsultasi</li>
+    <li class="ringkasan-admin__item"><span class="ringkasan-admin__angka">{{ jumlah.member }}</span> member</li>
+  </ul>
+</section>
+{% endblock %}

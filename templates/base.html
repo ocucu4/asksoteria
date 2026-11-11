@@ -16,7 +16,16 @@
       </a>
       <nav class="menu" aria-label="Menu utama">
         <ul class="menu__daftar">
-          {% if member %}
+          {% if admin %}
+            <li class="menu__sapaan">Admin: {{ admin.username }}</li>
+            <li><a href="{{ url_for('admin_dashboard') }}">Halaman admin</a></li>
+            <li>
+              <form method="post" action="{{ url_for('admin_logout') }}" class="menu__keluar">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="tautan-tombol">Keluar admin</button>
+              </form>
+            </li>
+          {% elif member %}
             <li class="menu__sapaan">Halo, {{ member.nama_tampilan or member.username }}</li>
             <li><a href="{{ url_for('konsultasi') }}">Konsultasi</a></li>
             <li><a href="{{ url_for('produk') }}">Produk</a></li>

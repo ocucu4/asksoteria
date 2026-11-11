@@ -88,6 +88,17 @@ def jadi_member(client, sql):
     return buat
 
 
+@pytest.fixture
+def jadi_admin(app, client):
+    """Membuat akun admin lewat db.simpan_admin lalu login lewat form /admin/login."""
+    def buat(username="pemilik", password="sandiAdmin1"):
+        db.simpan_admin(app.config["DATABASE"], username, password)
+        resp = client.post("/admin/login", data={"username": username, "password": password})
+        assert resp.status_code == 302, resp.get_data(as_text=True)
+        return username
+    return buat
+
+
 @pytest.fixture(autouse=True)
 def tanpa_smtp(monkeypatch):
     """Tes tidak pernah mengirim email sungguhan, walaupun variabel SMTP diatur di komputer."""
