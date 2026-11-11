@@ -71,13 +71,26 @@ kode atau ke repositori.
 aplikasi dimulai ulang, semua orang otomatis keluar dari akunnya (member, tamu, dan admin), sesi
 tamu dianggap baru, dan tautan reset kata sandi yang sudah terkirim tidak berlaku lagi.
 
-### 2. Jalankan
+### 2. Buat akun admin (sekali saja)
+
+Tidak ada akun admin bawaan. Buat lewat terminal (kata sandi tidak tampil saat diketik):
+
+```bash
+python db.py buat-admin
+```
+
+Isi username (4-30 karakter: huruf, angka, titik, atau garis bawah) dan kata sandi minimal 8 karakter
+dua kali. Hanya hash kata sandi yang disimpan. Menjalankan perintah ini lagi dengan username yang sama
+menawarkan penggantian kata sandi.
+
+### 3. Jalankan
 
 ```bash
 python app.py
 ```
 
-Buka <http://127.0.0.1:5000> di browser. Hentikan dengan `Ctrl+C`.
+Buka <http://127.0.0.1:5000> di browser. Halaman admin ada di <http://127.0.0.1:5000/admin>.
+Hentikan dengan `Ctrl+C`.
 Basis data `ask_soteria.db` dibuat otomatis beserta data awal pada saat pertama dijalankan.
 
 ## Variabel lingkungan lain (opsional)

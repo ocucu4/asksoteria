@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block judul %}Riwayat konsultasi{% endblock %}
+{% block isi %}
+<section class="admin{% if detail %} hasil{% endif %}">
+  {% if detail %}
+    <header class="halaman-kepala">
+      <p class="halaman-kepala__kembali"><a href="{{ url_for('admin_riwayat') }}">Kembali ke riwayat</a></p>
+      <h1>Konsultasi {{ detail.tanggal|tanggal }}</h1>
+      <p>Pemilik: {{ detail.username or "Tamu" }}</p>
+    </header>
+    {% include "admin/_tab.html" %}
+    {% include "_hasil_isi.html" %}
+  {% else %}
+    <header class="halaman-kepala">
+      <h1>Riwayat konsultasi</h1>
+      <p>50 konsultasi terakhir dari semua pengguna, terbaru di atas.</p>
+    </header>
+    {% include "admin/_tab.html" %}
+    {% if daftar %}
+      <div class="tabel-gulir">
+        <table class="tabel tabel--admin">
+          <thead>
+            <tr>
+              <th scope="col">Tanggal</th>
+              <th scope="col">Pemilik</th>
+              <th scope="col">Tujuan yang dipilih</th>
+              <th scope="col">Produk teratas</th>
+              <th scope="col"><span class="sr-only">Aksi</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in daftar %}
+              <tr data-konsultasi="{{ r.id }}">
+                <td>{{ r.tanggal|tanggal }}</td>
+                <td>{{ r.pemilik or "Tamu" }}</td>
+                <td>{{ r.kebutuhan|join(', ') }}</td>
+                <td>
+                  {% if r.teratas %}
+                    {{ r.teratas.nama_produk }} ({{ (r.teratas.nilai_cf * 100)|round(1)|persen }}%, {{ r.teratas.kategori }})
+                  {% else %}
+                    Belum ada produk yang cocok
+                  {% endif %}
+                </td>
+                <td><a class="tombol tombol--sekunder tombol--kecil" href="{{ url_for('admin_riwayat', id=r.id) }}">Lihat<span class="sr-only"> konsultasi {{ r.tanggal|tanggal }}</span></a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="pesan pesan--info">Belum ada konsultasi.</p>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

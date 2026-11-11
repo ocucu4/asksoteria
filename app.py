@@ -582,10 +582,23 @@ def cari_konsultasi_milik_pengunjung(conn, id_konsultasi):
 
 def daftar_riwayat_member(conn, id_pengguna):
     """Konsultasi milik satu member, terbaru di atas, dengan kebutuhan dan produk teratas."""
+    return ringkas_konsultasi(conn, conn.execute(
+        "SELECT id_konsultasi, tanggal FROM konsultasi WHERE id_pengguna = ? "
+        "ORDER BY tanggal DESC, id_konsultasi DESC", (id_pengguna,)).fetchall())
+
+
+def daftar_riwayat_admin(conn, batas=50):
+    """Konsultasi terakhir dari semua pengguna; pemilik berisi username member atau None (tamu)."""
+    return ringkas_konsultasi(conn, conn.execute(
+        "SELECT k.id_konsultasi, k.tanggal, p.username FROM konsultasi k "
+        "LEFT JOIN pengguna p ON p.id_pengguna = k.id_pengguna "
+        "ORDER BY k.tanggal DESC, k.id_konsultasi DESC LIMIT ?", (batas,)).fetchall())
+
+
+def ringkas_konsultasi(conn, baris_konsultasi):
+    """Melengkapi tiap konsultasi dengan nama kebutuhan yang dipilih dan produk teratasnya."""
     daftar = []
-    for k in conn.execute(
-            "SELECT id_konsultasi, tanggal FROM konsultasi WHERE id_pengguna = ? "
-            "ORDER BY tanggal DESC, id_konsultasi DESC", (id_pengguna,)):
+    for k in baris_konsultasi:
         kebutuhan = [r[0] for r in conn.execute(
             "SELECT kb.nama_kebutuhan FROM detail_konsultasi d "
             "JOIN kebutuhan kb ON kb.id_kebutuhan = d.id_kebutuhan "
@@ -596,7 +609,8 @@ def daftar_riwayat_member(conn, id_pengguna):
             "WHERE h.id_konsultasi = ? ORDER BY h.id_hasil LIMIT 1",
             (k["id_konsultasi"],)).fetchone()
         daftar.append({"id": k["id_konsultasi"], "tanggal": k["tanggal"],
-                       "kebutuhan": kebutuhan, "teratas": teratas})
+                       "kebutuhan": kebutuhan, "teratas": teratas,
+                       "pemilik": k["username"] if "username" in k.keys() else None})
     return daftar
 
 
@@ -1162,6 +1176,37 @@ def create_app(config=None):
                               id_aturan))
         flash(PESAN_TERSIMPAN, "berhasil")
         return redirect(url_for("admin_aturan"))
+
+    @app.get("/admin/riwayat")
+    @admin_required
+    def admin_riwayat():
+        """50 konsultasi terakhir dari semua pengguna; ?id=<n> menampilkan detailnya."""
+        conn = db.get_db()
+        if "id" in request.args:
+            id_konsultasi = ambil_id(request.args.get("id"))
+            konsul = conn.execute(
+                "SELECT k.id_konsultasi, k.tanggal, p.username FROM konsultasi k "
+                "LEFT JOIN pengguna p ON p.id_pengguna = k.id_pengguna "
+                "WHERE k.id_konsultasi = ?", (id_konsultasi,)).fetchone() \
+                if id_konsultasi is not None else None
+            if konsul is None:
+                abort(404)
+            return render_template("admin/riwayat.html", daftar=None, detail=konsul,
+                                   judul_pilihan="Pilihan pelanggan", tab_aktif="admin_riwayat",
+                                   **muat_tampilan_konsultasi(conn, id_konsultasi))
+        return render_template("admin/riwayat.html", daftar=daftar_riwayat_admin(conn),
+                               detail=None, tab_aktif="admin_riwayat")
+
+    @app.get("/admin/member")
+    @admin_required
+    def admin_member():
+        """Daftar member (hanya baca). Kata sandi tidak pernah ditampilkan."""
+        daftar = db.get_db().execute(
+            "SELECT p.username, p.nama_tampilan, p.email, p.no_telp, p.dibuat, "
+            "COUNT(k.id_konsultasi) AS jumlah_konsultasi FROM pengguna p "
+            "LEFT JOIN konsultasi k ON k.id_pengguna = p.id_pengguna "
+            "GROUP BY p.id_pengguna ORDER BY p.dibuat DESC, p.id_pengguna DESC").fetchall()
+        return render_template("admin/member.html", daftar=daftar, tab_aktif="admin_member")
 
     @app.get("/riwayat")
     @member_required

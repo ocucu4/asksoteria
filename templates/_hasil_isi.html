@@ -1,6 +1,6 @@
 {# Isi hasil konsultasi dari data tersimpan. Dipakai hasil.html dan riwayat.html. #}
 <section class="ringkasan-pilihan" aria-labelledby="judul-ringkasan">
-  <h2 id="judul-ringkasan" class="ringkasan-pilihan__judul">Pilihan Anda</h2>
+  <h2 id="judul-ringkasan" class="ringkasan-pilihan__judul">{{ judul_pilihan or "Pilihan Anda" }}</h2>
   <ul class="daftar-chip">
     {% for p in ringkasan %}
       <li class="chip">{{ p.nama }}: {{ p.tingkat }}</li>

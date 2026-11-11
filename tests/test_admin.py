@@ -472,6 +472,93 @@ def test_ubah_dan_hapus_aturan_mengubah_hasil(app, client, jadi_admin, sql):
     assert "Belum ada produk yang cocok" in hasil
 
 
+# ---------------------------------------------------------------------------
+# Riwayat semua pengguna dan daftar member (skenario 18, 32)
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def data_konsultasi(app, sql):
+    """Satu konsultasi tamu dan satu konsultasi member 'anisa' lewat aplikasi."""
+    tamu = app.test_client()
+    tamu.post("/tamu")
+    kirim_konsultasi(tamu, {"K07": "butuh"})
+    member = app.test_client()
+    member.post("/daftar", data={"username": "anisa", "email": "Anisa@Contoh.test",
+                                 "no_telp": "081234567890", "password": "rahasia123",
+                                 "konfirmasi": "rahasia123", "setuju": "ya",
+                                 "nama_tampilan": "Ani"})
+    kirim_konsultasi(member, {"K01": "sangat", "K05": "butuh"})
+
+
+def test_skenario_18_admin_melihat_riwayat_semua_pengguna(client, jadi_admin, data_konsultasi):
+    jadi_admin()
+    teks = client.get("/admin/riwayat").get_data(as_text=True)
+    assert len(re.findall(r'<tr data-konsultasi="', teks)) == 2
+    baris_member = teks[teks.index('data-konsultasi="2"'):]
+    baris_member = baris_member[:baris_member.index("</tr>")]
+    assert "<td>anisa</td>" in baris_member
+    assert "Herbal Aloe Concentrate (Aloe Vera) (89,6%, Sangat Sesuai)" in baris_member
+    baris_tamu = teks[teks.index('data-konsultasi="1"'):]
+    baris_tamu = baris_tamu[:baris_tamu.index("</tr>")]
+    assert "<td>Tamu</td>" in baris_tamu
+
+
+def test_admin_riwayat_detail(client, jadi_admin, data_konsultasi):
+    jadi_admin()
+    teks = client.get("/admin/riwayat?id=2").get_data(as_text=True)
+    assert "Pemilik: anisa" in teks
+    assert "Pilihan pelanggan" in teks
+    assert "Lihat perhitungan" in teks
+    assert "0,8 + 0,48 × (1 − 0,8) = 0,896" in teks
+    assert "Pemilik: Tamu" in client.get("/admin/riwayat?id=1").get_data(as_text=True)
+    for salah in ("999", "abc", ""):
+        assert client.get(f"/admin/riwayat?id={salah}").status_code == 404
+
+
+def test_admin_riwayat_dibatasi_50_terbaru(client, jadi_admin, jadi_member, sql):
+    id_member = jadi_member()
+    for _ in range(55):
+        sql("INSERT INTO konsultasi (id_pengguna) VALUES (?)", (id_member,))
+    jadi_admin()
+    teks = client.get("/admin/riwayat").get_data(as_text=True)
+    nomor = [int(n) for n in re.findall(r'<tr data-konsultasi="(\d+)"', teks)]
+    assert len(nomor) == 50
+    assert nomor[0] == 55 and nomor[-1] == 6
+
+
+def test_skenario_32_admin_melihat_daftar_member(client, jadi_admin, data_konsultasi, sql):
+    jadi_admin()
+    teks = client.get("/admin/member").get_data(as_text=True)
+    assert "<td>anisa</td>" in teks
+    assert "<td>Ani</td>" in teks
+    assert "anisa@contoh.test" in teks
+    assert "+6281234567890" in teks
+    assert re.search(r'<td class="angka">1</td>', teks)
+    hash_sandi = sql("SELECT password_hash FROM pengguna")[0][0]
+    assert hash_sandi not in teks and "rahasia123" not in teks
+
+
+@pytest.mark.parametrize("alamat", ["/admin/riwayat", "/admin/riwayat?id=1", "/admin/member"])
+def test_skenario_32_tanpa_login_admin_diarahkan(client, jadi_member, data_konsultasi, alamat):
+    resp = client.get(alamat)
+    assert resp.headers["Location"].endswith("/admin/login")
+    jadi_member("budi")
+    resp = client.get(alamat)
+    assert resp.status_code == 302
+    assert resp.headers["Location"].endswith("/admin/login")
+
+
+def test_semua_halaman_admin_terbuka_untuk_admin(client, jadi_admin, data_konsultasi):
+    jadi_admin()
+    for alamat in ("/admin", "/admin/produk", "/admin/kebutuhan", "/admin/aturan",
+                   "/admin/riwayat", "/admin/member"):
+        resp = client.get(alamat)
+        assert resp.status_code == 200, alamat
+        teks = resp.get_data(as_text=True)
+        assert teks.count("<h1") == 1, alamat
+        assert teks.count('method="post"') == teks.count('name="csrf_token"'), alamat
+
+
 def test_login_admin_tanpa_csrf_ditolak(app, client):
     db.simpan_admin(app.config["DATABASE"], "pemilik", "sandiAdmin1")
     resp = client.post("/admin/login", csrf=False,

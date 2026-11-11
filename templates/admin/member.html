@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block judul %}Daftar member{% endblock %}
+{% block isi %}
+<section class="admin">
+  <header class="halaman-kepala">
+    <h1>Daftar member</h1>
+    <p>Data kontak hanya untuk layanan atau produk Rumah Sehat Soteria dan tidak boleh dibagikan
+      ke pihak lain. Halaman ini hanya untuk dibaca.</p>
+  </header>
+  {% include "admin/_tab.html" %}
+  {% if daftar %}
+    <div class="tabel-gulir">
+      <table class="tabel tabel--admin">
+        <thead>
+          <tr>
+            <th scope="col">Username</th>
+            <th scope="col">Nama tampilan</th>
+            <th scope="col">Email</th>
+            <th scope="col">Nomor telepon</th>
+            <th scope="col">Tanggal daftar</th>
+            <th scope="col">Jumlah konsultasi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in daftar %}
+            <tr>
+              <td>{{ m.username }}</td>
+              <td>{{ m.nama_tampilan or "-" }}</td>
+              <td>{{ m.email }}</td>
+              <td>+{{ m.no_telp }}</td>
+              <td>{{ m.dibuat|tanggal }}</td>
+              <td class="angka">{{ m.jumlah_konsultasi }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="pesan pesan--info">Belum ada member.</p>
+  {% endif %}
+</section>
+{% endblock %}
