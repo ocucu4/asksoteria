@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block judul %}Ask Soteria{% endblock %} · Ask Soteria</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <a class="lewati" href="#konten">Lewati ke konten</a>
+  <header class="nav">
+    <div class="wadah nav__isi">
+      <a class="wordmark" href="{{ url_for('beranda') }}">
+        <span class="wordmark__nama">Ask Soteria</span>
+        <span class="wordmark__sub">oleh Rumah Sehat Soteria</span>
+      </a>
+      <nav aria-label="Menu utama">
+        {% block menu %}{% endblock %}
+      </nav>
+    </div>
+  </header>
+
+  <main id="konten" class="wadah">
+    {% with pesan = get_flashed_messages(with_categories=true) %}
+      {% if pesan %}
+        <div class="flash-daftar">
+          {% for kategori, teks in pesan %}
+            <p class="flash flash--{{ kategori }}" role="status">{{ teks }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block isi %}{% endblock %}
+  </main>
+
+  <footer class="kaki">
+    <div class="wadah kaki__isi">
+      <p><strong>Ask Soteria</strong> v{{ versi }}</p>
+      <p>{{ peringatan_singkat }}</p>
+      <p><a href="/tentang">Tentang aplikasi</a></p>
+    </div>
+  </footer>
+</body>
+</html>

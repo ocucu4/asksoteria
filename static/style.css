@@ -1,0 +1,12 @@
+/* Ask Soteria. Token desain lengkap dan komponen (bagian 11 SPEC) diterapkan di langkah 9. */
+:root {
+  --latar: #F6F8F5;
+  --teks: #1B2621;
+}
+
+body {
+  margin: 0;
+  background: var(--latar);
+  color: var(--teks);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}

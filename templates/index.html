@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block judul %}Beranda{% endblock %}
+{% block isi %}
+<section class="hero">
+  <h1>Temukan produk nutrisi yang sesuai dengan tujuan hidup sehat Anda</h1>
+  <p>Pilih tujuan Anda dan seberapa besar kebutuhannya. Ask Soteria menghitung tingkat kecocokan
+    setiap produk Rumah Sehat Soteria berdasarkan pengalaman pemilik toko.</p>
+  <div class="hero__aksi">
+    <a class="tombol tombol--utama" href="/daftar">Daftar</a>
+    <a class="tombol tombol--sekunder" href="/masuk">Masuk</a>
+    <form method="post" action="/tamu">
+      <button type="submit" class="tautan-tombol">Coba sebagai Tamu (5 kali)</button>
+    </form>
+  </div>
+</section>
+
+<section class="langkah" aria-labelledby="judul-langkah">
+  <h2 id="judul-langkah">Cara kerjanya</h2>
+  <ol>
+    <li>Pilih tujuan</li>
+    <li>Atur tingkat kebutuhan</li>
+    <li>Lihat rekomendasi</li>
+  </ol>
+</section>
+
+<aside class="peringatan" aria-label="Peringatan">
+  <p>{{ peringatan_singkat }}</p>
+</aside>
+{% endblock %}

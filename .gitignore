@@ -1,0 +1,21 @@
+# Lingkungan Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Basis data lokal (dibuat ulang dengan init_db)
+*.db
+*.db-journal
+*.sqlite3
+
+# Rahasia dan konfigurasi lokal
+.env
+.env.*
+
+# Sistem operasi dan editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
