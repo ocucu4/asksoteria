@@ -164,6 +164,64 @@ def test_skenario_10_aturan_baru_mengubah_hasil(client, jadi_tamu, sql):
 
 
 # ---------------------------------------------------------------------------
+# Lihat perhitungan (9.3 no. 5, langkah 5)
+# ---------------------------------------------------------------------------
+
+def bagian_perhitungan(html, kode):
+    """Potongan HTML 'Lihat perhitungan' untuk satu produk."""
+    awal = html.index(f'class="perhitungan__produk" data-kode="{kode}"')
+    akhir = html.find("</section>", awal)
+    return html[awal:akhir]
+
+
+def test_lihat_perhitungan_aloe_vera(client, jadi_tamu):
+    jadi_tamu()
+    teks = kirim(client, {"K01": "sangat", "K05": "butuh"}).get_data(as_text=True)
+    assert '<details class="perhitungan">' in teks
+    assert "Lihat perhitungan</summary>" in teks
+    p03 = bagian_perhitungan(teks, "P03")
+    # Baris 1: K01 Sangat butuh -> 0,8 x 1,0 = 0,8 (nilai awal)
+    assert "Menurunkan berat badan (Sangat butuh) → Herbal Aloe Concentrate (Aloe Vera)" in p03
+    assert "0,8 × 1,0 = 0,8" in p03
+    assert "0,8 (nilai awal)" in p03
+    # Baris 2: K05 Butuh -> 0,8 x 0,6 = 0,48; digabung menjadi 0,896
+    assert "Melancarkan pencernaan (sulit BAB) (Butuh) → Herbal Aloe Concentrate (Aloe Vera)" in p03
+    assert "0,8 × 0,6 = 0,48" in p03
+    assert "0,8 + 0,48 × (1 − 0,8) = 0,896" in p03
+    assert "0,896 = 89,6% (Sangat Sesuai)" in p03
+    # Baris pertama tampil sebelum baris kedua (urutan penggabungan).
+    assert p03.index("Menurunkan berat badan") < p03.index("Melancarkan pencernaan")
+
+
+def test_perhitungan_urut_sama_dengan_hasil_dan_lengkap(client, jadi_tamu):
+    jadi_tamu()
+    teks = kirim(client, {"K01": "sangat", "K05": "butuh"}).get_data(as_text=True)
+    urutan = re.findall(r'class="perhitungan__produk" data-kode="(P\d+)"', teks)
+    assert urutan == urutan_produk(teks) == ["P03", "P01", "P02", "P05"]
+    p05 = bagian_perhitungan(teks, "P05")
+    assert "0,48 (nilai awal)" in p05
+    assert "0,48 = 48,0% (Kurang Sesuai)" in p05
+
+
+def test_perhitungan_tiga_kebutuhan(client, jadi_tamu):
+    # Kasus 12.1 no. 4: P01 = 0,984 dari tiga aturan.
+    jadi_tamu()
+    teks = kirim(client, {"K01": "sangat", "K03": "sangat", "K04": "sangat"}).get_data(as_text=True)
+    p01 = bagian_perhitungan(teks, "P01")
+    assert p01.count("<tr>") == 3 + 1 + 1  # 3 baris aturan + kepala + kaki tabel
+    assert "0,8 + 0,8 × (1 − 0,8) = 0,96" in p01
+    assert "0,96 + 0,6 × (1 − 0,96) = 0,984" in p01
+    assert "0,984 = 98,4% (Sangat Sesuai)" in p01
+
+
+def test_perhitungan_tidak_tampil_bila_tanpa_hasil(client, jadi_tamu, sql):
+    sql("INSERT INTO kebutuhan (kode, nama_kebutuhan) VALUES ('K09', 'Tujuan tanpa aturan')")
+    jadi_tamu()
+    teks = kirim(client, {"K09": "butuh"}).get_data(as_text=True)
+    assert "Lihat perhitungan" not in teks
+
+
+# ---------------------------------------------------------------------------
 # Kotak "Tambahan opsional" PPP (bagian 5)
 # ---------------------------------------------------------------------------
 

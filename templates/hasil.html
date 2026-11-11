@@ -55,6 +55,59 @@
     </aside>
   {% endif %}
 
+  {% if perhitungan %}
+    <details class="perhitungan">
+      <summary class="perhitungan__judul">Lihat perhitungan</summary>
+      <div class="perhitungan__isi">
+        <p>Setiap produk dinilai dari tujuan yang Anda pilih:</p>
+        <ul class="perhitungan__rumus">
+          <li><strong>CF aturan</strong> = CF pakar × CF pengguna. CF pakar berasal dari penilaian
+            pemilik toko (Cocok sekali 0,8; Cocok 0,6; Kadang cocok 0,4). CF pengguna berasal dari
+            tingkat kebutuhan Anda (Sangat butuh 1,0; Butuh 0,6; Sedikit butuh 0,2).</li>
+          <li>Jika satu produk cocok untuk beberapa tujuan, nilainya digabung berurutan:
+            <strong>CF gabungan</strong> = CF lama + CF aturan × (1 − CF lama).</li>
+        </ul>
+        {% for p in perhitungan %}
+          <section class="perhitungan__produk" data-kode="{{ p.kode }}">
+            <h3 class="perhitungan__nama">{{ p.nama }}</h3>
+            <div class="tabel-gulir">
+              <table class="tabel tabel--angka">
+                <thead>
+                  <tr>
+                    <th scope="col">Aturan</th>
+                    <th scope="col">CF pakar</th>
+                    <th scope="col">CF pengguna</th>
+                    <th scope="col">CF aturan</th>
+                    <th scope="col">CF gabungan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for b in p.baris %}
+                    <tr>
+                      <td>{{ b.kebutuhan }} ({{ b.tingkat }}) → {{ p.nama }}</td>
+                      <td>{{ b.cf_pakar|cf }}</td>
+                      <td>{{ b.cf_user|cf }}</td>
+                      <td>{{ b.cf_pakar|cf }} × {{ b.cf_user|cf }} = {{ b.nilai|cf }}</td>
+                      <td>{{ b.rumus }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row" colspan="4">Nilai akhir</th>
+                    <td>{{ p.cf|cf }} = {{ p.persen|persen }}% ({{ p.label }})</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </section>
+        {% endfor %}
+        <p class="perhitungan__catatan">Label: lebih dari 0,8 = Sangat Sesuai; 0,5 sampai 0,8 = Sesuai;
+          kurang dari 0,5 = Kurang Sesuai.</p>
+      </div>
+    </details>
+  {% endif %}
+
   <aside class="peringatan" aria-label="Peringatan">
     <p><strong>Penting:</strong> {{ peringatan_penuh }}</p>
   </aside>

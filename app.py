@@ -190,6 +190,8 @@ def susun_tampilan_hasil(pilihan_cf, hasil, langkah, kebutuhan, produk):
             "alasan": alasan,
         })
 
+    perhitungan = susun_perhitungan(hasil, langkah, nama_k, produk, pilihan_cf)
+
     # PPP tampil bila F1 berlabel Sesuai atau lebih dan pengguna memilih K01, K02, atau K03.
     f1 = next((h for h in hasil if h["kode"] == KODE_F1), None)
     tampil_ppp = (
@@ -198,7 +200,46 @@ def susun_tampilan_hasil(pilihan_cf, hasil, langkah, kebutuhan, produk):
         and bool(KEBUTUHAN_PEMICU_PPP & set(pilihan_cf))
         and KODE_PPP in produk and produk[KODE_PPP]["jenis"] == "tambahan"
     )
-    return {"ringkasan": ringkasan, "kartu": kartu, "tampil_ppp": tampil_ppp}
+    return {"ringkasan": ringkasan, "kartu": kartu, "tampil_ppp": tampil_ppp,
+            "perhitungan": perhitungan}
+
+
+def susun_perhitungan(hasil, langkah, nama_k, produk, pilihan_cf):
+    """Mengelompokkan langkah hitung_cf per produk untuk fitur "Lihat perhitungan" (9.3 no. 5).
+
+    Urutan produk mengikuti urutan hasil; urutan baris mengikuti urutan penggabungan CF.
+    Setiap baris memuat rumus yang dipakai agar alasan munculnya produk bisa ditelusuri.
+    """
+    kelompok = []
+    for h in hasil:
+        baris, lama = [], None
+        for l in langkah:
+            if l["produk"] != h["kode"]:
+                continue
+            if lama is None:
+                rumus = f"{format_cf(l['nilai'])} (nilai awal)"
+            else:
+                rumus = (f"{format_cf(lama)} + {format_cf(l['nilai'])} × "
+                         f"(1 − {format_cf(lama)}) = {format_cf(l['gabungan'])}")
+            baris.append({
+                "kebutuhan": nama_k[l["kebutuhan"]],
+                "tingkat": label_tingkat(pilihan_cf[l["kebutuhan"]]),
+                "cf_pakar": l["cf_pakar"],
+                "cf_user": l["cf_user"],
+                "nilai": l["nilai"],
+                "gabungan": l["gabungan"],
+                "rumus": rumus,
+            })
+            lama = l["gabungan"]
+        kelompok.append({
+            "kode": h["kode"],
+            "nama": produk[h["kode"]]["nama_produk"],
+            "cf": h["cf"],
+            "persen": h["persen"],
+            "label": h["label"],
+            "baris": baris,
+        })
+    return kelompok
 
 
 def simpan_konsultasi(conn, pilihan_cf, hasil, kebutuhan, produk, id_pengguna=None, id_tamu=None):
