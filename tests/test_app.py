@@ -45,7 +45,7 @@ def test_beranda_tampil(client):
 # Gerbang akses (9.5, skenario 19)
 # ---------------------------------------------------------------------------
 
-def test_tanpa_identitas_konsultasi_diarahkan_ke_beranda(client):
+def test_skenario_19_tanpa_identitas_konsultasi_diarahkan_ke_beranda(client):
     resp = client.get("/konsultasi")
     assert resp.status_code == 302
     assert resp.headers["Location"].endswith("/")
@@ -185,7 +185,7 @@ def test_post_hasil_dialihkan_ke_halaman_hasil(client, jadi_tamu, sql):
     assert sql("SELECT id_konsultasi FROM konsultasi")[0][0] == id_k
 
 
-def test_muat_ulang_hasil_tidak_menggandakan_data(client, jadi_tamu, sql):
+def test_skenario_33_muat_ulang_hasil_tidak_menggandakan_data(client, jadi_tamu, sql):
     id_tamu = jadi_tamu()
     resp = kirim(client, {"K01": "sangat", "K05": "butuh"}, ikuti=False)
     alamat = resp.headers["Location"]
@@ -199,7 +199,7 @@ def test_muat_ulang_hasil_tidak_menggandakan_data(client, jadi_tamu, sql):
     assert sql("SELECT jumlah_coba FROM tamu WHERE id_tamu = ?", (id_tamu,))[0][0] == 1
 
 
-def test_member_tidak_bisa_membuka_hasil_member_lain(client, jadi_member):
+def test_skenario_34_member_tidak_bisa_membuka_hasil_member_lain(client, jadi_member):
     jadi_member("ani")
     id_ani = id_dari_lokasi(kirim(client, {"K08": "butuh"}, ikuti=False))
     assert client.get(f"/hasil/{id_ani}").status_code == 200
@@ -208,7 +208,7 @@ def test_member_tidak_bisa_membuka_hasil_member_lain(client, jadi_member):
     assert client.get(f"/hasil/{id_ani + 1}").status_code == 404  # nomor tebakan
 
 
-def test_tamu_tidak_bisa_membuka_hasil_tamu_lain(client, jadi_tamu):
+def test_skenario_34_tamu_tidak_bisa_membuka_hasil_tamu_lain(client, jadi_tamu):
     jadi_tamu(token="tamu-a")
     id_a = id_dari_lokasi(kirim(client, {"K08": "butuh"}, ikuti=False))
     jadi_tamu(token="tamu-b")
@@ -255,7 +255,7 @@ def test_rincian_tersimpan_sebagai_json(client, jadi_tamu, sql):
     ]
 
 
-def test_hasil_lama_tampil_apa_adanya_setelah_aturan_diubah(client, jadi_tamu, sql):
+def test_skenario_35_hasil_lama_tampil_apa_adanya_setelah_aturan_diubah(client, jadi_tamu, sql):
     jadi_tamu()
     alamat = kirim(client, {"K01": "sangat", "K05": "butuh"}, ikuti=False).headers["Location"]
     # Admin kemudian mengubah CF aturan dan nama kebutuhan.
@@ -392,7 +392,7 @@ def test_kotak_ppp(client, jadi_tamu, pilihan, tampil):
 # Kasus tepi 9.5 (skenario 2, 3, 23)
 # ---------------------------------------------------------------------------
 
-def test_skenario_2_tanpa_kebutuhan(client, jadi_tamu, sql):
+def test_skenario_2_dan_23_tanpa_kebutuhan_percobaan_tidak_berkurang(client, jadi_tamu, sql):
     id_tamu = jadi_tamu()
     resp = client.post("/hasil", data={})
     assert resp.status_code == 400
@@ -1005,7 +1005,7 @@ def pasang_token(client, token="token-sah"):
 
 @pytest.mark.parametrize("alamat, data", POST_PUBLIK)
 @pytest.mark.parametrize("token_kirim", [None, "", "token-salah", "token-sa"])
-def test_post_publik_tanpa_atau_dengan_token_salah_ditolak(client, sql, alamat, data, token_kirim):
+def test_skenario_36_post_publik_tanpa_atau_dengan_token_salah_ditolak(client, sql, alamat, data, token_kirim):
     pasang_token(client)
     kirim_data = dict(data)
     if token_kirim is not None:
@@ -1056,7 +1056,7 @@ def test_semua_form_post_memuat_token(client, jadi_tamu, kotak_surat):
     assert html.count('method="post"') == html.count('name="csrf_token"') == 1
 
 
-def test_alur_normal_seperti_browser_dengan_token_dari_form(client, sql):
+def test_skenario_36_alur_normal_seperti_browser_dengan_token_dari_form(client, sql):
     """Alur lengkap memakai token yang diambil dari HTML, tanpa bantuan klien uji."""
     def kirim_form(alamat_form, alamat_post, data):
         html = client.get(alamat_form).get_data(as_text=True)
@@ -1111,7 +1111,7 @@ def test_tanpa_url_dasar_memakai_alamat_permintaan(client, kotak_surat):
 
 
 @pytest.mark.parametrize("url_dasar", ["https://soteria.contoh.id", "https://soteria.contoh.id/"])
-def test_url_dasar_dipakai_dan_host_palsu_diabaikan(tmp_path, kotak_surat, monkeypatch, url_dasar):
+def test_skenario_37_url_dasar_dipakai_dan_host_palsu_diabaikan(tmp_path, kotak_surat, monkeypatch, url_dasar):
     from app import create_app
     from conftest import KlienUji
     monkeypatch.setenv("ASK_SOTERIA_URL", url_dasar)
