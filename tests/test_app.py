@@ -95,6 +95,33 @@ def test_skenario_1_aloe_vera_pertama(client, jadi_tamu):
     assert "Cocok untuk: Menurunkan berat badan, Melancarkan pencernaan (sulit BAB)" in kartu_pertama
 
 
+@pytest.mark.parametrize("pilihan, kode_teratas, label, ada_penanda", [
+    ({"K01": "sangat", "K05": "butuh"}, "P03", "Sangat Sesuai", True),   # 0,896
+    ({"K04": "sangat"}, "P01", "Sesuai", True),                         # 0,6
+    ({"K03": "sedikit"}, "P01", "Kurang Sesuai", False),                # 0,16
+    ({"K08": "butuh"}, "P04", "Kurang Sesuai", False),                  # 0,36
+])
+def test_penanda_paling_sesuai_hanya_untuk_sesuai_ke_atas(client, jadi_tamu, pilihan,
+                                                          kode_teratas, label, ada_penanda):
+    jadi_tamu()
+    teks = kirim(client, pilihan).get_data(as_text=True)
+    assert urutan_produk(teks)[0] == kode_teratas
+    kartu = re.search(r'<li class="(kartu-hasil[^"]*)" data-kode="' + kode_teratas + r'">(.*?)</li>',
+                      teks, re.S)
+    assert label in kartu.group(2)
+    assert ("Paling sesuai" in teks) is ada_penanda
+    assert ("kartu-hasil--teratas" in kartu.group(1)) is ada_penanda
+    assert teks.count("kartu-hasil--teratas") == (1 if ada_penanda else 0)
+
+
+def test_penanda_juga_mengikuti_label_di_riwayat_member(client, jadi_member):
+    jadi_member()
+    kirim(client, {"K03": "sedikit"})
+    teks = client.get("/riwayat/1").get_data(as_text=True)
+    assert "Kurang Sesuai" in teks
+    assert "Paling sesuai" not in teks and "kartu-hasil--teratas" not in teks
+
+
 def test_hasil_memuat_ringkasan_peringatan_dan_tombol_ulang(client, jadi_tamu):
     jadi_tamu()
     teks = kirim(client, {"K01": "sangat", "K05": "butuh"}).get_data(as_text=True)
