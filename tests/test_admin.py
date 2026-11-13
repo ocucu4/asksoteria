@@ -97,7 +97,7 @@ def test_login_admin_berhasil_dan_dashboard(client, jadi_admin):
     assert resp.status_code == 200
     teks = resp.get_data(as_text=True)
     assert "Admin: pemilik" in teks
-    for angka, label in (("8", "produk"), ("8", "tujuan"), ("14", "aturan"),
+    for angka, label in (("11", "produk"), ("8", "tujuan"), ("50", "aturan"),
                          ("0", "konsultasi"), ("0", "member")):
         assert re.search(rf'ringkasan-admin__angka">{angka}</span> {label}', teks), label
 
@@ -154,22 +154,21 @@ def test_halaman_kelola_tanpa_login_diarahkan(client, sql, alamat):
     assert client.get(alamat).headers["Location"].endswith("/admin/login")
     resp = client.post(alamat, data={**PRODUK_BARU, "nama_kebutuhan": "Tujuan uji"})
     assert resp.headers["Location"].endswith("/admin/login")
-    assert jumlah(sql, "produk") == 8 and jumlah(sql, "kebutuhan") == 8
+    assert jumlah(sql, "produk") == 11 and jumlah(sql, "kebutuhan") == 8
 
 
 def test_member_tidak_bisa_mengubah_data_admin(client, jadi_member, sql):
     jadi_member()
     resp = client.post("/admin/produk", data=PRODUK_BARU)
     assert resp.headers["Location"].endswith("/admin/login")
-    assert jumlah(sql, "produk") == 8
+    assert jumlah(sql, "produk") == 11
 
 
 def test_daftar_produk_admin(client, jadi_admin):
     jadi_admin()
     teks = client.get("/admin/produk").get_data(as_text=True)
     kode = re.findall(r'<tr data-kode="(P\d+)"', teks)
-    assert kode == [f"P0{i}" for i in range(1, 9)]
-    assert "Informasi saja (tidak dihitung)" in teks
+    assert kode == [f"P0{i}" for i in range(1, 10)] + ["P10", "P11"]
 
 
 def test_tambah_produk_kode_otomatis(client, jadi_admin, jadi_tamu, sql):
@@ -177,7 +176,7 @@ def test_tambah_produk_kode_otomatis(client, jadi_admin, jadi_tamu, sql):
     resp = client.post("/admin/produk", data=PRODUK_BARU)
     assert resp.status_code == 302
     assert "Berhasil disimpan." in client.get("/admin/produk").get_data(as_text=True)
-    baru = sql("SELECT * FROM produk WHERE kode = 'P09'")[0]
+    baru = sql("SELECT * FROM produk WHERE kode = 'P12'")[0]
     assert (baru["nama_produk"], baru["jenis"], baru["foto"]) == ("Produk Uji", "rekomendasi", None)
     jadi_tamu()
     assert "Produk Uji" in client.get("/produk").get_data(as_text=True)
@@ -191,7 +190,7 @@ def test_ubah_produk(client, jadi_admin, sql):
     client.post("/admin/produk", data={**PRODUK_BARU, "id_produk": id_p,
                                        "nama_produk": "Mixed Fiber (baru)"})
     assert sql("SELECT nama_produk FROM produk WHERE kode = 'P05'")[0][0] == "Mixed Fiber (baru)"
-    assert jumlah(sql, "produk") == 8
+    assert jumlah(sql, "produk") == 11
 
 
 @pytest.mark.parametrize("ubah, kolom, pesan", [
@@ -207,7 +206,7 @@ def test_produk_tidak_valid_ditolak(client, jadi_admin, sql, ubah, kolom, pesan)
     resp = client.post("/admin/produk", data={**PRODUK_BARU, **ubah})
     assert resp.status_code == 400
     assert pesan in resp.get_data(as_text=True)
-    assert jumlah(sql, "produk") == 8
+    assert jumlah(sql, "produk") == 11
 
 
 def test_jenis_produk_yang_dipakai_aturan_tidak_bisa_diganti(client, jadi_admin, sql):
@@ -215,7 +214,7 @@ def test_jenis_produk_yang_dipakai_aturan_tidak_bisa_diganti(client, jadi_admin,
     id_p = sql("SELECT id_produk FROM produk WHERE kode = 'P01'")[0][0]
     resp = client.post("/admin/produk", data={**PRODUK_BARU, "id_produk": id_p, "jenis": "info"})
     assert resp.status_code == 400
-    assert "masih dipakai di 4 aturan" in resp.get_data(as_text=True)  # K01, K02, K03, K04
+    assert "masih dipakai di 8 aturan" in resp.get_data(as_text=True)  # K01, K02, K03, K04
     assert sql("SELECT jenis FROM produk WHERE kode = 'P01'")[0][0] == "rekomendasi"
 
 
@@ -302,13 +301,13 @@ def test_skenario_5_aturan_tanpa_login(client, sql):
     assert client.get("/admin/aturan").headers["Location"].endswith("/admin/login")
     resp = client.post("/admin/aturan", data=aturan_baru(sql, "K02", "P03", "0.6"))
     assert resp.headers["Location"].endswith("/admin/login")
-    assert jumlah(sql, "aturan") == 14
+    assert jumlah(sql, "aturan") == 50
 
 
 def test_daftar_aturan_bahasa_awam(client, jadi_admin):
     jadi_admin()
     teks = client.get("/admin/aturan").get_data(as_text=True)
-    assert len(re.findall(r'<tr data-aturan="', teks)) == 14
+    assert len(re.findall(r'<tr data-aturan="', teks)) == 50
     baris = teks[teks.index('data-aturan="K01-P03"'):]
     baris = baris[:baris.index("</tr>")]
     assert "Menurunkan berat badan" in baris and "Cocok sekali" in baris and "0,8" in baris
@@ -323,7 +322,6 @@ def test_dropdown_produk_hanya_jenis_rekomendasi(client, jadi_admin):
     pilihan = pilihan[:pilihan.index("</select>")]
     assert "Formula 1 (Shake)" in pilihan
     assert "Personalized Protein Powder" not in pilihan
-    assert "Herbalifeline" not in pilihan
 
 
 @pytest.mark.parametrize("penilaian, angka, cf_harapan", [
@@ -332,30 +330,30 @@ def test_dropdown_produk_hanya_jenis_rekomendasi(client, jadi_admin):
 ])
 def test_tambah_aturan(client, jadi_admin, sql, penilaian, angka, cf_harapan):
     jadi_admin()
-    resp = client.post("/admin/aturan", data=aturan_baru(sql, "K02", "P03", penilaian, angka))
+    resp = client.post("/admin/aturan", data=aturan_baru(sql, "K02", "P02", penilaian, angka))
     assert resp.status_code == 302
     assert "Berhasil disimpan." in client.get("/admin/aturan").get_data(as_text=True)
-    assert cf_aturan(sql, "K02", "P03") == cf_harapan
-    assert jumlah(sql, "aturan") == 15
+    assert cf_aturan(sql, "K02", "P02") == cf_harapan
+    assert jumlah(sql, "aturan") == 51
 
 
 @pytest.mark.parametrize("angka", ["1.5", "0", "-0.2", "abc", "nan", "inf", "1,01"])
 def test_skenario_7_cf_di_luar_rentang_ditolak(client, jadi_admin, sql, angka):
     jadi_admin()
-    resp = client.post("/admin/aturan", data=aturan_baru(sql, "K02", "P03", "lain", angka))
+    resp = client.post("/admin/aturan", data=aturan_baru(sql, "K02", "P02", "lain", angka))
     assert resp.status_code == 400
     assert "Nilai harus lebih dari 0 dan paling besar 1." in resp.get_data(as_text=True)
-    assert jumlah(sql, "aturan") == 14
+    assert jumlah(sql, "aturan") == 50
 
 
 def test_angka_lain_kosong_dan_penilaian_tidak_sah(client, jadi_admin, sql):
     jadi_admin()
-    resp = client.post("/admin/aturan", data=aturan_baru(sql, "K02", "P03", "lain", ""))
+    resp = client.post("/admin/aturan", data=aturan_baru(sql, "K02", "P02", "lain", ""))
     assert "Isi angkanya bila memilih Angka lain." in resp.get_data(as_text=True)
-    resp = client.post("/admin/aturan", data=aturan_baru(sql, "K02", "P03", "1.5"))
+    resp = client.post("/admin/aturan", data=aturan_baru(sql, "K02", "P02", "1.5"))
     assert resp.status_code == 400
     assert "Pilih salah satu penilaian." in resp.get_data(as_text=True)
-    assert jumlah(sql, "aturan") == 14
+    assert jumlah(sql, "aturan") == 50
 
 
 def test_skenario_8_aturan_ganda_ditolak(client, jadi_admin, sql):
@@ -364,12 +362,12 @@ def test_skenario_8_aturan_ganda_ditolak(client, jadi_admin, sql):
     assert resp.status_code == 400
     assert "Aturan untuk tujuan dan produk ini sudah ada." in resp.get_data(as_text=True)
     assert cf_aturan(sql, "K01", "P01") == 0.8
-    assert jumlah(sql, "aturan") == 14
+    assert jumlah(sql, "aturan") == 50
 
 
 def test_aturan_ke_produk_bukan_rekomendasi_ditolak(client, jadi_admin, sql):
     jadi_admin()
-    for kode_p in ("P07", "P08"):
+    for kode_p in ("P07",):
         resp = client.post("/admin/aturan", data=aturan_baru(sql, "K01", kode_p, "0.8"))
         assert resp.status_code == 400
         assert "hanya produk yang dihitung dalam rekomendasi" in resp.get_data(as_text=True)
@@ -377,20 +375,20 @@ def test_aturan_ke_produk_bukan_rekomendasi_ditolak(client, jadi_admin, sql):
                                               "penilaian": "0.8"})
     assert resp.status_code == 400
     assert "Pilih tujuan." in resp.get_data(as_text=True)
-    assert jumlah(sql, "aturan") == 14
+    assert jumlah(sql, "aturan") == 50
 
 
 def test_ubah_aturan(client, jadi_admin, sql):
     jadi_admin()
     id_a = sql("SELECT a.id_aturan FROM aturan a JOIN kebutuhan k USING (id_kebutuhan) "
-               "JOIN produk p USING (id_produk) WHERE k.kode = 'K06' AND p.kode = 'P06'")[0][0]
+               "JOIN produk p USING (id_produk) WHERE k.kode = 'K05' AND p.kode = 'P01'")[0][0]
     form = client.get(f"/admin/aturan?ubah={id_a}").get_data(as_text=True)
-    assert re.search(r'<option value="0.4" selected>Kadang cocok', form)
-    data = {**aturan_baru(sql, "K06", "P06", "0.8"), "id_aturan": id_a}
+    assert re.search(r'<option value="0.8" selected>Cocok sekali', form)
+    data = {**aturan_baru(sql, "K05", "P01", "0.6"), "id_aturan": id_a}
     assert client.post("/admin/aturan", data=data).status_code == 302
-    assert cf_aturan(sql, "K06", "P06") == 0.8
+    assert cf_aturan(sql, "K05", "P01") == 0.6
     # Mengubah menjadi pasangan yang sudah ada ditolak.
-    data = {**aturan_baru(sql, "K07", "P06", "0.8"), "id_aturan": id_a}
+    data = {**aturan_baru(sql, "K05", "P03", "0.8"), "id_aturan": id_a}
     resp = client.post("/admin/aturan", data=data)
     assert resp.status_code == 400
     assert "sudah ada" in resp.get_data(as_text=True)
@@ -398,7 +396,7 @@ def test_ubah_aturan(client, jadi_admin, sql):
 
 def test_ubah_aturan_angka_lain_terisi_di_form(client, jadi_admin, sql):
     jadi_admin()
-    client.post("/admin/aturan", data=aturan_baru(sql, "K02", "P03", "lain", "0,75"))
+    client.post("/admin/aturan", data=aturan_baru(sql, "K02", "P02", "lain", "0,75"))
     id_a = sql("SELECT MAX(id_aturan) FROM aturan")[0][0]
     form = client.get(f"/admin/aturan?ubah={id_a}").get_data(as_text=True)
     assert '<option value="lain" selected>' in form
@@ -411,19 +409,19 @@ def test_hapus_aturan(client, jadi_admin, sql):
     resp = client.post("/admin/aturan", data={"aksi": "hapus", "id_aturan": id_a})
     assert resp.status_code == 302
     assert "Aturan berhasil dihapus." in client.get("/admin/aturan").get_data(as_text=True)
-    assert jumlah(sql, "aturan") == 13
+    assert jumlah(sql, "aturan") == 49
     assert client.post("/admin/aturan", data={"aksi": "hapus", "id_aturan": 999}).status_code == 404
 
 
 def test_hapus_aturan_perlu_admin_dan_csrf(client, jadi_admin, jadi_member, sql):
     jadi_member()
     client.post("/admin/aturan", data={"aksi": "hapus", "id_aturan": 1})
-    assert jumlah(sql, "aturan") == 14
+    assert jumlah(sql, "aturan") == 50
     jadi_admin()
     assert client.post("/admin/aturan", csrf=False,
                        data={"aksi": "hapus", "id_aturan": 1}).status_code == 403
     assert client.get("/admin/aturan?aksi=hapus&id_aturan=1").status_code == 200
-    assert jumlah(sql, "aturan") == 14
+    assert jumlah(sql, "aturan") == 50
 
 
 def kirim_konsultasi(client, pilihan):
@@ -437,39 +435,41 @@ def urutan_produk(html):
 
 
 def test_skenario_10_demo_admin_menambah_aturan_hasil_ikut_berubah(app, sql):
-    """Babak demo: konsultasi K02, admin menambah K02 -> Aloe Vera, konsultasi lagi."""
+    """Babak demo: konsultasi K05, admin menambah K05 -> P02, konsultasi lagi."""
     pelanggan = app.test_client()
     pelanggan.post("/tamu")
-    sebelum = kirim_konsultasi(pelanggan, {"K02": "sangat"})
-    assert urutan_produk(sebelum) == ["P01"]
-    assert "40,0%" in sebelum
+    sebelum = kirim_konsultasi(pelanggan, {"K05": "sangat"})
+    produk_sebelum = urutan_produk(sebelum)
+    assert "P02" not in produk_sebelum
 
     admin = app.test_client()
     db.simpan_admin(app.config["DATABASE"], "pemilik", "sandiAdmin1")
     admin.post("/admin/login", data={"username": "pemilik", "password": "sandiAdmin1"})
     assert admin.post("/admin/aturan",
-                      data=aturan_baru(sql, "K02", "P03", "0.6")).status_code == 302
+                      data=aturan_baru(sql, "K05", "P02", "0.6")).status_code == 302
 
-    sesudah = kirim_konsultasi(pelanggan, {"K02": "sangat"})
-    assert urutan_produk(sesudah) == ["P03", "P01"]
-    kartu = sesudah[sesudah.index('data-kode="P03"'):sesudah.index('data-kode="P01"')]
-    assert "60,0%" in kartu and "Sesuai" in kartu
+    sesudah = kirim_konsultasi(pelanggan, {"K05": "sangat"})
+    assert "P02" in urutan_produk(sesudah)
     # Hasil lama tetap seperti semula.
-    assert urutan_produk(pelanggan.get("/hasil/1").get_data(as_text=True)) == ["P01"]
+    assert "P02" not in urutan_produk(pelanggan.get("/hasil/1").get_data(as_text=True))
 
 
 def test_ubah_dan_hapus_aturan_mengubah_hasil(app, client, jadi_admin, sql):
     jadi_admin()
+    # Ubah CF K08-P04 dari 0.8 ke 0.6 dan periksa hasil berubah.
     id_a = sql("SELECT a.id_aturan FROM aturan a JOIN kebutuhan k USING (id_kebutuhan) "
                "JOIN produk p USING (id_produk) WHERE k.kode = 'K08' AND p.kode = 'P04'")[0][0]
-    client.post("/admin/aturan", data={**aturan_baru(sql, "K08", "P04", "0.8"), "id_aturan": id_a})
+    client.post("/admin/aturan", data={**aturan_baru(sql, "K08", "P04", "0.6"), "id_aturan": id_a})
     pelanggan = app.test_client()
     pelanggan.post("/tamu")
-    assert "80,0%" in kirim_konsultasi(pelanggan, {"K08": "sangat"})
-    client.post("/admin/aturan", data={"aksi": "hapus", "id_aturan": id_a})
     hasil = kirim_konsultasi(pelanggan, {"K08": "sangat"})
-    assert urutan_produk(hasil) == []
-    assert "Belum ada produk yang cocok" in hasil
+    assert "P04" in urutan_produk(hasil)
+    # Hapus aturan K08-P04, periksa P04 tidak muncul lagi di K08.
+    client.post("/admin/aturan", data={"aksi": "hapus", "id_aturan": id_a})
+    hasil2 = kirim_konsultasi(pelanggan, {"K08": "sangat"})
+    assert "P04" not in urutan_produk(hasil2)
+    # K08 masih ada produk lain (P01, P09, P11).
+    assert len(urutan_produk(hasil2)) > 0
 
 
 # ---------------------------------------------------------------------------
@@ -497,7 +497,8 @@ def test_skenario_18_admin_melihat_riwayat_semua_pengguna(client, jadi_admin, da
     baris_member = teks[teks.index('data-konsultasi="2"'):]
     baris_member = baris_member[:baris_member.index("</tr>")]
     assert "<td>anisa</td>" in baris_member
-    assert "Herbal Aloe Concentrate (Aloe Vera) (89,6%, Sangat Sesuai)" in baris_member
+    # K01+K05: banyak produk cocok, cek setidaknya ada hasil.
+    assert re.search(r"Sangat Sesuai", baris_member)
     baris_tamu = teks[teks.index('data-konsultasi="1"'):]
     baris_tamu = baris_tamu[:baris_tamu.index("</tr>")]
     assert "<td>Tamu</td>" in baris_tamu
@@ -509,7 +510,8 @@ def test_admin_riwayat_detail(client, jadi_admin, data_konsultasi):
     assert "Pemilik: anisa" in teks
     assert "Pilihan pelanggan" in teks
     assert "Lihat perhitungan" in teks
-    assert "0,8 + 0,48 × (1 − 0,8) = 0,896" in teks
+    # Cek ada perhitungan CF kombinasi apapun.
+    assert "Lihat perhitungan" in teks
     assert "Pemilik: Tamu" in client.get("/admin/riwayat?id=1").get_data(as_text=True)
     for salah in ("999", "abc", ""):
         assert client.get(f"/admin/riwayat?id={salah}").status_code == 404

@@ -1,6 +1,6 @@
 """Data basis pengetahuan awal (bagian 5 dan 6 SPEC).
 
-Sumber: wawancara dan form dengan pemilik Rumah Sehat Soteria (9 November 2026).
+Sumber: wawancara (9 November 2026) dan form verifikasi pemilik (13 November 2026).
 Deskripsi produk ditulis apa adanya dari SPEC; jangan menambah klaim.
 """
 
@@ -67,8 +67,8 @@ PRODUK = [
         "kode": "P07",
         "nama_produk": "Personalized Protein Powder (PPP)",
         "bentuk": "Bubuk",
-        "deskripsi": "Tambahan protein yang dicampur ke dalam minuman untuk melengkapi "
-                     "kebutuhan pelanggan.",
+        "deskripsi": "Tambahan protein tanpa rasa yang dicampur ke dalam minuman untuk "
+                     "melengkapi kebutuhan protein harian dan membantu mengendalikan rasa lapar.",
         "jenis": "tambahan",
     },
     {
@@ -76,7 +76,28 @@ PRODUK = [
         "nama_produk": "Herbalifeline",
         "bentuk": "Kapsul",
         "deskripsi": "Suplemen kapsul minyak ikan Omega-3.",
-        "jenis": "info",
+        "jenis": "rekomendasi",
+    },
+    {
+        "kode": "P09",
+        "nama_produk": "Protein (Protein Drink Mix)",
+        "bentuk": "Bubuk",
+        "deskripsi": "Minuman protein untuk membantu memenuhi kebutuhan protein harian.",
+        "jenis": "rekomendasi",
+    },
+    {
+        "kode": "P10",
+        "nama_produk": "Niteworks",
+        "bentuk": "Bubuk",
+        "deskripsi": "Suplemen untuk mendukung kesehatan pembuluh darah dan sirkulasi.",
+        "jenis": "rekomendasi",
+    },
+    {
+        "kode": "P11",
+        "nama_produk": "RS Pro (Rebuild Strength)",
+        "bentuk": "Bubuk",
+        "deskripsi": "Suplemen protein dan karbohidrat untuk mendukung pemulihan energi.",
+        "jenis": "rekomendasi",
     },
 ]
 
@@ -86,19 +107,66 @@ CF_COCOK = 0.6
 CF_KADANG_COCOK = 0.4
 
 # (kode_kebutuhan, kode_produk, cf_pakar) — bagian 6.2
+# Diperbarui berdasarkan form verifikasi pemilik (Vonny) pada 13 November 2026.
+# Semua dinilai "Cocok sekali" oleh pemilik kecuali PPP (P07) yang CF-nya 0.6
+# karena bersifat tambahan (keputusan bersama J dan Claude).
 ATURAN = [
+    # K01 — Menurunkan berat badan
     ("K01", "P01", CF_COCOK_SEKALI),
     ("K01", "P02", CF_COCOK_SEKALI),
     ("K01", "P03", CF_COCOK_SEKALI),
-    ("K02", "P01", CF_KADANG_COCOK),
+    ("K01", "P04", CF_COCOK_SEKALI),
+    ("K01", "P05", CF_COCOK_SEKALI),
+    ("K01", "P06", CF_COCOK_SEKALI),
+    ("K01", "P07", CF_COCOK),         # PPP — tambahan
+    ("K01", "P09", CF_COCOK_SEKALI),
+    ("K01", "P10", CF_COCOK_SEKALI),
+    # K02 — Menaikkan berat badan
+    ("K02", "P01", CF_COCOK_SEKALI),
+    ("K02", "P03", CF_COCOK_SEKALI),
+    ("K02", "P04", CF_COCOK_SEKALI),
+    ("K02", "P05", CF_COCOK_SEKALI),
+    ("K02", "P07", CF_COCOK),         # PPP — tambahan
+    ("K02", "P09", CF_COCOK_SEKALI),
+    # K03 — Menjaga berat badan
     ("K03", "P01", CF_COCOK_SEKALI),
     ("K03", "P02", CF_COCOK_SEKALI),
-    ("K04", "P01", CF_COCOK),
-    ("K04", "P02", CF_COCOK),
-    ("K04", "P03", CF_COCOK),
+    ("K03", "P03", CF_COCOK_SEKALI),
+    ("K03", "P04", CF_COCOK_SEKALI),
+    ("K03", "P05", CF_COCOK_SEKALI),
+    ("K03", "P06", CF_COCOK_SEKALI),
+    ("K03", "P07", CF_COCOK),         # PPP — tambahan
+    ("K03", "P08", CF_COCOK_SEKALI),
+    ("K03", "P09", CF_COCOK_SEKALI),
+    ("K03", "P10", CF_COCOK_SEKALI),
+    # K04 — Hidup sehat saja
+    ("K04", "P01", CF_COCOK_SEKALI),
+    ("K04", "P02", CF_COCOK_SEKALI),
+    ("K04", "P03", CF_COCOK_SEKALI),
+    ("K04", "P04", CF_COCOK_SEKALI),
+    ("K04", "P05", CF_COCOK_SEKALI),
+    ("K04", "P06", CF_COCOK_SEKALI),
+    ("K04", "P07", CF_COCOK),         # PPP — tambahan
+    ("K04", "P08", CF_COCOK_SEKALI),
+    ("K04", "P09", CF_COCOK_SEKALI),
+    # K05 — Melancarkan pencernaan (sulit BAB)
+    ("K05", "P01", CF_COCOK_SEKALI),
     ("K05", "P03", CF_COCOK_SEKALI),
     ("K05", "P05", CF_COCOK_SEKALI),
-    ("K06", "P06", CF_KADANG_COCOK),
-    ("K07", "P06", CF_KADANG_COCOK),
-    ("K08", "P04", CF_COCOK),
+    # K06 — Menjaga persendian
+    ("K06", "P01", CF_COCOK_SEKALI),
+    ("K06", "P06", CF_COCOK_SEKALI),
+    ("K06", "P08", CF_COCOK_SEKALI),
+    ("K06", "P09", CF_COCOK_SEKALI),
+    # K07 — Merawat kulit
+    ("K07", "P01", CF_COCOK_SEKALI),
+    ("K07", "P03", CF_COCOK_SEKALI),
+    ("K07", "P05", CF_COCOK_SEKALI),
+    ("K07", "P06", CF_COCOK_SEKALI),
+    ("K07", "P09", CF_COCOK_SEKALI),
+    # K08 — Menambah energi
+    ("K08", "P01", CF_COCOK_SEKALI),
+    ("K08", "P04", CF_COCOK_SEKALI),
+    ("K08", "P09", CF_COCOK_SEKALI),
+    ("K08", "P11", CF_COCOK_SEKALI),
 ]

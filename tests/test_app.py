@@ -86,9 +86,9 @@ def test_skenario_1_aloe_vera_pertama(client, jadi_tamu):
     resp = kirim(client, {"K01": "sangat", "K05": "butuh"})
     assert resp.status_code == 200
     teks = resp.get_data(as_text=True)
-    assert urutan_produk(teks) == ["P03", "P01", "P02", "P05"]
-    kartu_pertama = teks[teks.index('data-kode="P03"'):teks.index('data-kode="P01"')]
-    assert "Herbal Aloe Concentrate (Aloe Vera)" in kartu_pertama
+    assert urutan_produk(teks) == ["P01", "P03", "P05", "P06", "P10", "P09", "P04", "P02"]
+    kartu_pertama = teks[teks.index('data-kode="P01"'):teks.index('data-kode="P03"')]
+    assert "Formula 1 (Shake)" in kartu_pertama
     assert "89,6%" in kartu_pertama
     assert "Sangat Sesuai" in kartu_pertama
     assert "Paling sesuai" in kartu_pertama
@@ -96,10 +96,10 @@ def test_skenario_1_aloe_vera_pertama(client, jadi_tamu):
 
 
 @pytest.mark.parametrize("pilihan, kode_teratas, label, ada_penanda", [
-    ({"K01": "sangat", "K05": "butuh"}, "P03", "Sangat Sesuai", True),   # 0,896
-    ({"K04": "sangat"}, "P01", "Sesuai", True),                         # 0,6
-    ({"K03": "sedikit"}, "P01", "Kurang Sesuai", False),                # 0,16
-    ({"K08": "butuh"}, "P04", "Kurang Sesuai", False),                  # 0,36
+    ({"K01": "sangat", "K05": "butuh"}, "P01", "Sangat Sesuai", True),   # 0,896
+    ({"K04": "sangat"}, "P06", "Sesuai", True),                         # 0,8
+    ({"K03": "sedikit"}, "P06", "Kurang Sesuai", False),                # 0,16
+    ({"K08": "butuh"}, "P01", "Kurang Sesuai", False),                  # 0,48
 ])
 def test_penanda_paling_sesuai_hanya_untuk_sesuai_ke_atas(client, jadi_tamu, pilihan,
                                                           kode_teratas, label, ada_penanda):
@@ -145,10 +145,14 @@ def test_skenario_4_tamu_tersimpan_lengkap(client, jadi_tamu, sql):
     hasil = sql("SELECT p.kode, h.nilai_cf, h.kategori FROM hasil_konsultasi h "
                 "JOIN produk p USING (id_produk) ORDER BY h.nilai_cf DESC, p.kode")
     assert [tuple(r) for r in hasil] == [
+        ("P01", 0.896, "Sangat Sesuai"),
         ("P03", 0.896, "Sangat Sesuai"),
-        ("P01", 0.8, "Sesuai"),
+        ("P05", 0.896, "Sangat Sesuai"),
         ("P02", 0.8, "Sesuai"),
-        ("P05", 0.48, "Kurang Sesuai"),
+        ("P04", 0.8, "Sesuai"),
+        ("P06", 0.8, "Sesuai"),
+        ("P09", 0.8, "Sesuai"),
+        ("P10", 0.8, "Sesuai"),
     ]
     assert sql("SELECT jumlah_coba FROM tamu WHERE id_tamu = ?", (id_tamu,))[0][0] == 1
 
@@ -178,20 +182,21 @@ def test_skenario_9_produk_tambahan_dan_info_tidak_dihitung(client, jadi_tamu, s
     semua = {f"K0{i}": "sangat" for i in range(1, 9)}
     teks = kirim(client, semua).get_data(as_text=True)
     assert "P07" not in urutan_produk(teks)
-    assert "P08" not in urutan_produk(teks)
+    # P08 is now "rekomendasi", so it appears in results.
+    assert "P08" in urutan_produk(teks)
     jenis = sql("SELECT DISTINCT p.jenis FROM hasil_konsultasi h JOIN produk p USING (id_produk)")
     assert [r[0] for r in jenis] == ["rekomendasi"]
 
 
 def test_skenario_10_aturan_baru_mengubah_hasil(client, jadi_tamu, sql):
     jadi_tamu()
-    sebelum = urutan_produk(kirim(client, {"K02": "sangat"}).get_data(as_text=True))
-    assert sebelum == ["P01"]
+    sebelum = urutan_produk(kirim(client, {"K05": "sangat"}).get_data(as_text=True))
+    assert "P02" not in sebelum
     sql("INSERT INTO aturan (id_kebutuhan, id_produk, cf_pakar) "
         "SELECT k.id_kebutuhan, p.id_produk, 0.6 FROM kebutuhan k, produk p "
-        "WHERE k.kode = 'K02' AND p.kode = 'P03'")
-    sesudah = urutan_produk(kirim(client, {"K02": "sangat"}).get_data(as_text=True))
-    assert sesudah == ["P03", "P01"]
+        "WHERE k.kode = 'K05' AND p.kode = 'P02'")
+    sesudah = urutan_produk(kirim(client, {"K05": "sangat"}).get_data(as_text=True))
+    assert "P02" in sesudah
 
 
 # ---------------------------------------------------------------------------
@@ -219,10 +224,10 @@ def test_skenario_33_muat_ulang_hasil_tidak_menggandakan_data(client, jadi_tamu,
     for _ in range(3):  # pengguna menekan muat ulang tiga kali
         ulang = client.get(alamat)
         assert ulang.status_code == 200
-        assert urutan_produk(ulang.get_data(as_text=True)) == ["P03", "P01", "P02", "P05"]
+        assert urutan_produk(ulang.get_data(as_text=True)) == ["P01", "P03", "P05", "P06", "P10", "P09", "P04", "P02"]
     assert jumlah(sql, "konsultasi") == 1
     assert jumlah(sql, "detail_konsultasi") == 2
-    assert jumlah(sql, "hasil_konsultasi") == 4
+    assert jumlah(sql, "hasil_konsultasi") == 8
     assert sql("SELECT jumlah_coba FROM tamu WHERE id_tamu = ?", (id_tamu,))[0][0] == 1
 
 
@@ -329,10 +334,10 @@ def test_perhitungan_urut_sama_dengan_hasil_dan_lengkap(client, jadi_tamu):
     jadi_tamu()
     teks = kirim(client, {"K01": "sangat", "K05": "butuh"}).get_data(as_text=True)
     urutan = re.findall(r'class="perhitungan__produk" data-kode="(P\d+)"', teks)
-    assert urutan == urutan_produk(teks) == ["P03", "P01", "P02", "P05"]
-    p05 = bagian_perhitungan(teks, "P05")
-    assert "0,48 (nilai awal)" in p05
-    assert "0,48 = 48,0% (Kurang Sesuai)" in p05
+    assert urutan == urutan_produk(teks) == ["P01", "P03", "P05", "P06", "P10", "P09", "P04", "P02"]
+    p06 = bagian_perhitungan(teks, "P06")
+    assert "0,8 (nilai awal)" in p06
+    assert "0,8 = 80,0% (Sesuai)" in p06
 
 
 def test_perhitungan_tiga_kebutuhan(client, jadi_tamu):
@@ -342,8 +347,8 @@ def test_perhitungan_tiga_kebutuhan(client, jadi_tamu):
     p01 = bagian_perhitungan(teks, "P01")
     assert p01.count("<tr>") == 3 + 1 + 1  # 3 baris aturan + kepala + kaki tabel
     assert "0,8 + 0,8 × (1 − 0,8) = 0,96" in p01
-    assert "0,96 + 0,6 × (1 − 0,96) = 0,984" in p01
-    assert "0,984 = 98,4% (Sangat Sesuai)" in p01
+    assert "0,96 + 0,8 × (1 − 0,96) = 0,992" in p01
+    assert "0,992 = 99,2% (Sangat Sesuai)" in p01
 
 
 def test_perhitungan_tidak_tampil_bila_tanpa_hasil(client, jadi_tamu, sql):
@@ -367,7 +372,7 @@ def test_produk_menampilkan_semua_produk_dan_peringatan(client, jadi_tamu):
     jadi_tamu()
     teks = client.get("/produk").get_data(as_text=True)
     kode = re.findall(r'class="kartu-produk[^"]*" data-kode="(P\d+)"', teks)
-    assert kode == ["P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08"]
+    assert kode == ["P01", "P02", "P03", "P04", "P05", "P06", "P08", "P09", "P10", "P11", "P07"]
     assert "Personalized Protein Powder (PPP)" in teks
     assert "Herbalifeline" in teks
     assert "bukan nasihat medis" in teks
@@ -376,13 +381,11 @@ def test_produk_menampilkan_semua_produk_dan_peringatan(client, jadi_tamu):
 
 
 def test_produk_info_diberi_peringatan_dokter(client, jadi_member):
+    """P08 sekarang rekomendasi, bukan info; peringatan dokter tidak tampil."""
     jadi_member()
     teks = client.get("/produk").get_data(as_text=True)
-    p08 = teks[teks.index('data-kode="P08"'):]
-    assert ("Konsultasikan dengan dokter sebelum mengonsumsi produk ini, terutama jika Anda "
-            "memiliki kondisi jantung atau sedang dalam pengobatan.") in p08
-    p01 = teks[teks.index('data-kode="P01"'):teks.index('data-kode="P02"')]
-    assert "Konsultasikan dengan dokter" not in p01
+    # Tidak ada produk berjenis 'info', jadi peringatan dokter tidak muncul.
+    assert "Konsultasikan dengan dokter" not in teks
 
 
 def test_tentang_terbuka_untuk_umum(client):
@@ -443,7 +446,7 @@ def test_skenario_3_kiriman_tidak_valid_ditolak_sopan(client, jadi_tamu, sql, da
     assert resp.status_code == 400
     assert "Maaf, ada pilihan yang tidak dapat kami proses." in resp.get_data(as_text=True)
     assert jumlah(sql, "konsultasi") == 0
-    assert jumlah(sql, "aturan") == 14
+    assert jumlah(sql, "aturan") == 50
     assert sql("SELECT jumlah_coba FROM tamu WHERE id_tamu = ?", (id_tamu,))[0][0] == 0
 
 
@@ -459,7 +462,7 @@ def test_kebutuhan_ganda_dihitung_sekali(client, jadi_tamu, sql):
     jadi_tamu()
     client.post("/hasil", data={"kebutuhan": ["K06", "K06"], "tingkat_K06": "sangat"})
     assert jumlah(sql, "detail_konsultasi") == 1
-    assert sql("SELECT nilai_cf FROM hasil_konsultasi")[0][0] == 0.4
+    assert sql("SELECT nilai_cf FROM hasil_konsultasi")[0][0] == 0.8
 
 
 def test_tidak_ada_produk_cocok(client, jadi_tamu, sql):
@@ -657,7 +660,7 @@ def test_skenario_13_konsultasi_member_muncul_di_riwayat(client, sql):
     assert sql("SELECT id_pengguna FROM konsultasi")[0][0] == id_pengguna
     teks = client.get("/riwayat").get_data(as_text=True)
     assert "Tujuan: Menurunkan berat badan, Melancarkan pencernaan (sulit BAB)" in teks
-    assert "Produk teratas: Herbal Aloe Concentrate (Aloe Vera) (89,6%, Sangat Sesuai)" in teks
+    assert "Produk teratas: Formula 1 (Shake) (89,6%, Sangat Sesuai)" in teks
 
 
 def test_riwayat_terbaru_di_atas_dan_detail_bisa_dibuka(client, sql):
@@ -666,7 +669,7 @@ def test_riwayat_terbaru_di_atas_dan_detail_bisa_dibuka(client, sql):
     kirim(client, {"K08": "butuh"})
     sql("UPDATE konsultasi SET tanggal = '2026-11-01 08:00:00' WHERE id_konsultasi = 1")
     teks = client.get("/riwayat").get_data(as_text=True)
-    assert teks.index("Teh Energi") < teks.index("Collagen Plus")
+    assert teks.index("Formula 1") < teks.index("Collagen Plus")
     assert "1 November 2026, 08.00" in teks
     detail = client.get("/riwayat/1")
     assert detail.status_code == 200

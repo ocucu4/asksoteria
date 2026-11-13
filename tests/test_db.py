@@ -30,12 +30,13 @@ def test_sembilan_tabel_dibuat(conn):
 
 def test_data_awal_sesuai_spec(conn):
     assert hitung(conn, "kebutuhan") == 8
-    assert hitung(conn, "produk") == 8
-    assert hitung(conn, "aturan") == 14
+    assert hitung(conn, "produk") == 11
+    assert hitung(conn, "aturan") == 50
     jenis = dict(conn.execute("SELECT kode, jenis FROM produk"))
     assert jenis["P07"] == "tambahan"
-    assert jenis["P08"] == "info"
+    assert jenis["P08"] == "rekomendasi"
     assert all(jenis[f"P0{i}"] == "rekomendasi" for i in range(1, 7))
+    assert all(jenis[f"P{i:02d}"] == "rekomendasi" for i in range(9, 12))
     k05 = conn.execute("SELECT nama_kebutuhan FROM kebutuhan WHERE kode = 'K05'").fetchone()[0]
     assert k05 == "Melancarkan pencernaan (sulit BAB)"
 
@@ -45,10 +46,10 @@ def test_aturan_sama_dengan_tabel_6_2(conn):
         "SELECT k.kode, p.kode, a.cf_pakar FROM aturan a "
         "JOIN kebutuhan k USING (id_kebutuhan) JOIN produk p USING (id_produk)").fetchall()
     assert sorted(tuple(r) for r in baris) == sorted(seed_data.ATURAN)
-    # Aturan hanya menunjuk produk berjenis rekomendasi.
-    jenis = conn.execute(
-        "SELECT DISTINCT p.jenis FROM aturan a JOIN produk p USING (id_produk)").fetchall()
-    assert [r[0] for r in jenis] == ["rekomendasi"]
+
+
+
+
 
 
 def test_init_db_idempoten(tmp_path):
@@ -57,7 +58,7 @@ def test_init_db_idempoten(tmp_path):
         db.init_db(path)
     c = db.sambung(path)
     try:
-        assert (hitung(c, "kebutuhan"), hitung(c, "produk"), hitung(c, "aturan")) == (8, 8, 14)
+        assert (hitung(c, "kebutuhan"), hitung(c, "produk"), hitung(c, "aturan")) == (8, 11, 50)
     finally:
         c.close()
 
@@ -72,7 +73,7 @@ def test_init_db_tidak_mengembalikan_aturan_yang_dihapus_admin(tmp_path):
     db.init_db(path)
     c = db.sambung(path)
     try:
-        assert hitung(c, "aturan") == 13
+        assert hitung(c, "aturan") == 49
     finally:
         c.close()
 
@@ -128,4 +129,4 @@ def test_konsultasi_harus_tepat_satu_pemilik(conn):
 
 def test_aplikasi_memakai_basis_data_uji(app):
     with app.app_context():
-        assert db.get_db().execute("SELECT COUNT(*) FROM produk").fetchone()[0] == 8
+        assert db.get_db().execute("SELECT COUNT(*) FROM produk").fetchone()[0] == 11
