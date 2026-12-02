@@ -3,27 +3,28 @@
 {% block judul %}Beranda{% endblock %}
 {% block isi %}
 <section class="hero">
-  {{ ikon('daun', 'hero__motif') }}
-  <p class="hero__pengantar">Konsultasi produk nutrisi · Jayapura</p>
-  <h1>Temukan produk nutrisi yang sesuai dengan tujuan hidup sehat Anda</h1>
-  <p>Pilih tujuan Anda dan seberapa besar kebutuhannya. Ask Soteria menghitung tingkat kecocokan
-    setiap produk Rumah Sehat Soteria berdasarkan pengalaman pemilik toko.</p>
-  <div class="hero__aksi">
-    {% if member %}
-      <a class="tombol tombol--utama" href="{{ url_for('konsultasi') }}">Mulai konsultasi{{ ikon('panah-kanan') }}</a>
-      <a class="tombol tombol--sekunder" href="{{ url_for('riwayat') }}">Riwayat Saya</a>
-    {% else %}
-      <a class="tombol tombol--utama" href="{{ url_for('daftar') }}">Daftar</a>
-      <a class="tombol tombol--sekunder" href="{{ url_for('masuk') }}">Masuk</a>
-      {% if tamu %}
-        <a class="tautan-tombol" href="{{ url_for('konsultasi') }}">Lanjut sebagai Tamu (sisa {{ sisa_tamu }} dari {{ batas_tamu }})</a>
+  <div class="hero__teks">
+    <p class="hero__pengantar">Konsultasi produk nutrisi · Jayapura</p>
+    <h1>Temukan produk nutrisi yang sesuai dengan tujuan hidup sehat Anda</h1>
+    <p class="hero__sub">Pilih tujuan Anda dan seberapa besar kebutuhannya. Ask Soteria menghitung tingkat kecocokan
+      setiap produk Rumah Sehat Soteria berdasarkan pengalaman pemilik toko.</p>
+    <div class="hero__aksi">
+      {% if member %}
+        <a class="tombol tombol--utama" href="{{ url_for('konsultasi') }}">Mulai konsultasi{{ ikon('panah-kanan') }}</a>
+        <a class="tombol tombol--sekunder" href="{{ url_for('riwayat') }}">Riwayat Saya</a>
       {% else %}
-        <form method="post" action="{{ url_for('tamu') }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="tautan-tombol">Coba sebagai Tamu ({{ batas_tamu }} kali)</button>
-        </form>
+        <a class="tombol tombol--utama" href="{{ url_for('daftar') }}">Daftar</a>
+        <a class="tombol tombol--sekunder" href="{{ url_for('masuk') }}">Masuk</a>
+        {% if tamu %}
+          <a class="tautan-tombol" href="{{ url_for('konsultasi') }}">Lanjut sebagai Tamu (sisa {{ sisa_tamu }} dari {{ batas_tamu }})</a>
+        {% else %}
+          <form method="post" action="{{ url_for('tamu') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="tautan-tombol">Coba sebagai Tamu ({{ batas_tamu }} kali)</button>
+          </form>
+        {% endif %}
       {% endif %}
-    {% endif %}
+    </div>
   </div>
 </section>
 
