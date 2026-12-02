@@ -501,6 +501,8 @@ main.wadah {
   background: none;
   color: var(--teks);
   font-weight: var(--berat-sedang);
+  padding-inline: var(--j-3);
+  min-height: var(--target-min);
 }
 .menu-hp__panel .menu__cta:hover { background: var(--permukaan-redup); color: var(--hijau-900); }
 .menu-hp__panel .menu__daftar a[aria-current="page"] {
