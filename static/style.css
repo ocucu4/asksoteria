@@ -126,7 +126,6 @@
   --lebar-form: 520px;
   --lebar-form-daftar: 560px;
   --tinggi-nav: 84px;
-  --tinggi-nav-bawah: 68px;
   --tinggi-tombol: 48px;
   --tinggi-kolom: 48px;
   --target-min: 44px;
@@ -514,39 +513,6 @@ main.wadah {
 .menu-hp__panel .menu__sisa { padding: var(--j-2) var(--j-3); align-self: flex-start; }
 .menu-hp__panel .menu__sisa { margin: var(--j-1) var(--j-3); }
 .menu__keluar { margin: 0; }
-
-/* Bottom Navigation bar pada Mobile untuk Member & Tamu (Figma Mobile — SayBriefly) */
-.nav-bawah {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: var(--lapis-nav);
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  min-height: var(--tinggi-nav-bawah);
-  background: var(--permukaan);
-  border-top: var(--garis-tipis) solid var(--garis);
-  padding-bottom: env(safe-area-inset-bottom, 0);
-}
-.nav-bawah__item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: var(--j-2) var(--j-1);
-  color: var(--teks-redup);
-  text-decoration: none;
-  font-size: var(--teks-12);
-  font-weight: var(--berat-sedang);
-}
-.nav-bawah__item--aktif,
-.nav-bawah__item:hover {
-  color: var(--hijau-900);
-  font-weight: var(--berat-tebal);
-}
-.badan-nav-bawah { padding-bottom: var(--tinggi-nav-bawah); }
 
 /* ==========================================================================
    Notifikasi Flash (SayBriefly Toast) & Pesan Inline
@@ -1054,7 +1020,7 @@ main.wadah {
 /* Bar Aksi Bawah Konsultasi (Figma 18:73) */
 .form-konsultasi__aksi {
   position: sticky;
-  bottom: var(--tinggi-nav-bawah);
+  bottom: 0;
   z-index: var(--lapis-aksi);
   display: flex;
   align-items: center;
@@ -2077,9 +2043,7 @@ body.badan-admin {
 @media (min-width: 768px) {
   :root { --sisi-wadah: 56px; }
   .menu--lebar { display: block; }
-  .menu-hp,
-  .nav-bawah { display: none; }
-  .badan-nav-bawah { padding-bottom: 0; }
+  .menu-hp { display: none; }
 
   main.wadah { gap: var(--j-6); padding-block: var(--j-7) var(--j-8); }
   .hero { min-height: 520px; margin-top: calc(var(--j-7) * -1); padding-block: var(--j-7); }

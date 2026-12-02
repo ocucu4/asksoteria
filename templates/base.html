@@ -75,7 +75,7 @@
   {% endif %}
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
-<body class="{% if adalah_cangkang_admin %}badan-admin{% elif member or tamu %}badan-nav-bawah{% endif %}">
+<body class="{% if adalah_cangkang_admin %}badan-admin{% endif %}">
   <a class="lewati" href="#konten">Lewati ke konten</a>
 
   {% if adalah_cangkang_admin %}
@@ -180,37 +180,6 @@
       {% block isi %}{% endblock %}
     </main>
 
-    {% if member %}
-      <nav class="nav-bawah" aria-label="Navigasi cepat">
-        <a class="nav-bawah__item{% if request.endpoint == 'beranda' %} nav-bawah__item--aktif{% endif %}" href="{{ url_for('beranda') }}">
-          {{ ikon('grid') }}<span>Beranda</span>
-        </a>
-        <a class="nav-bawah__item{% if request.endpoint == 'produk' %} nav-bawah__item--aktif{% endif %}" href="{{ url_for('produk') }}">
-          {{ ikon('kotak') }}<span>Produk</span>
-        </a>
-        <a class="nav-bawah__item{% if request.endpoint in ('konsultasi', 'hasil', 'lihat_hasil') %} nav-bawah__item--aktif{% endif %}" href="{{ url_for('konsultasi') }}">
-          {{ ikon('target') }}<span>Konsultasi</span>
-        </a>
-        <a class="nav-bawah__item{% if request.endpoint in ('riwayat', 'riwayat_detail') %} nav-bawah__item--aktif{% endif %}" href="{{ url_for('riwayat') }}">
-          {{ ikon('riwayat') }}<span>Riwayat</span>
-        </a>
-      </nav>
-    {% elif tamu %}
-      <nav class="nav-bawah" aria-label="Navigasi cepat">
-        <a class="nav-bawah__item{% if request.endpoint == 'beranda' %} nav-bawah__item--aktif{% endif %}" href="{{ url_for('beranda') }}">
-          {{ ikon('grid') }}<span>Beranda</span>
-        </a>
-        <a class="nav-bawah__item{% if request.endpoint == 'produk' %} nav-bawah__item--aktif{% endif %}" href="{{ url_for('produk') }}">
-          {{ ikon('kotak') }}<span>Produk</span>
-        </a>
-        <a class="nav-bawah__item{% if request.endpoint in ('konsultasi', 'hasil', 'lihat_hasil') %} nav-bawah__item--aktif{% endif %}" href="{{ url_for('konsultasi') }}">
-          {{ ikon('target') }}<span>Konsultasi</span>
-        </a>
-        <a class="nav-bawah__item{% if request.endpoint == 'daftar' %} nav-bawah__item--aktif{% endif %}" href="{{ url_for('daftar') }}">
-          {{ ikon('pengguna') }}<span>Daftar</span>
-        </a>
-      </nav>
-    {% endif %}
 
     <footer class="kaki">
       <div class="wadah kaki__isi">
