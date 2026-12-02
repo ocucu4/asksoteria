@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask Soteria · Pratinjau Gaya Redesain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Newsreader:wght@400;500;600&family=Shippori+Mincho:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  body{margin:0;background:#101713;color:#e9efe9;font-family:Inter,system-ui,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .page{max-width:1200px;margin:0 auto;padding:40px 20px 80px}
+  .intro{margin-bottom:48px;max-width:70ch}
+  .intro h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-0.02em;margin:0 0 12px}
+  .intro p{color:#aebcae;font-size:17px;margin:0 0 8px}
+  .intro .meta{font-size:13px;color:#8198837;color:#819883;font-family:'Source Code Pro',ui-monospace,monospace;letter-spacing:.02em;margin-top:14px}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+  .legend span{font-size:12px;color:#aebcae;border:1px solid #2b3a30;border-radius:999px;padding:5px 12px}
+
+  /* ---- Kartu gaya (wadah preview) ---- */
+  .styles{display:flex;flex-direction:column;gap:28px}
+  .style{
+    --radius-card:16px;--radius-btn:10px;--radius-input:8px;
+    border-radius:20px;overflow:hidden;border:1px solid #243029;
+    background:var(--bg);color:var(--fg);
+  }
+  .style__bar{
+    display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;
+    padding:14px 22px;background:#0c120f;border-bottom:1px solid #243029;color:#e9efe9;
+    font-family:Inter,sans-serif;
+  }
+  .style__bar b{font-size:15px;font-weight:600}
+  .style__bar .slug{font-family:'Source Code Pro',ui-monospace,monospace;font-size:12px;color:#7f9a86}
+  .style__bar .fonts{font-size:12px;color:#aebcae;margin-left:auto}
+  .style__body{padding:26px 22px 30px;display:grid;gap:26px;grid-template-columns:1fr}
+
+  /* palette */
+  .swatches{display:flex;flex-wrap:wrap;gap:10px}
+  .sw{width:92px}
+  .sw i{display:block;height:46px;border-radius:10px;border:1px solid rgba(0,0,0,.08)}
+  .sw span{display:block;font-size:11px;margin-top:5px;color:var(--fg-muted);font-family:'Source Code Pro',ui-monospace,monospace}
+  .sw small{display:block;font-size:11px;color:var(--fg-muted)}
+
+  /* type sample */
+  .type h2{font-family:var(--font-display);font-weight:var(--display-weight,600);font-size:34px;line-height:1.1;letter-spacing:var(--display-ls,-0.02em);margin:0 0 6px;color:var(--fg)}
+  .type p{margin:0;color:var(--fg-body);max-width:60ch;font-size:var(--body-size,16px)}
+  .type .kicker{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-muted);margin:0 0 10px;font-family:Inter,sans-serif}
+
+  /* controls */
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .btn{font-family:Inter,sans-serif;font-weight:600;font-size:14px;border:1px solid transparent;border-radius:var(--radius-btn);padding:12px 22px;cursor:default;line-height:1;display:inline-flex;align-items:center;gap:8px}
+  .btn--primary{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+  .btn--secondary{background:transparent;color:var(--primary);border-color:var(--primary)}
+  .btn--ghost{background:transparent;color:var(--fg-body);border-color:var(--border)}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:240px;flex:1}
+  .field label{font-size:13px;font-weight:600;color:var(--fg)}
+  .field input{font:inherit;font-size:15px;padding:12px 14px;border-radius:var(--radius-input);border:1px solid var(--border);background:var(--surface);color:var(--fg);min-height:46px}
+  .field input::placeholder{color:var(--fg-muted)}
+
+  /* Ask Soteria recommendation card */
+  .rec{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);
+    padding:20px;display:grid;grid-template-columns:64px 1fr;gap:16px;box-shadow:var(--elev,none);
+    border-top:var(--rec-top,1px solid var(--border));max-width:560px;
+  }
+  .rec__mono{width:64px;height:64px;border-radius:12px;background:var(--primary-wash);display:grid;place-items:center;font-family:var(--font-display);font-weight:600;font-size:28px;color:var(--primary)}
+  .rec__body{display:flex;flex-direction:column;gap:10px;min-width:0}
+  .rec__name{font-family:var(--font-display);font-weight:var(--display-weight,600);font-size:20px;line-height:1.2;margin:0;color:var(--fg)}
+  .chip{align-self:flex-start;font-size:12px;padding:3px 11px;border-radius:999px;background:var(--chip-bg);color:var(--chip-fg);border:1px solid var(--border)}
+  .rec__desc{margin:0;color:var(--fg-body);font-size:14px}
+  .rec__score{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .rec__pct{font-family:var(--font-display);font-weight:600;font-size:34px;line-height:1;color:var(--fg)}
+  .label{font-size:12px;font-weight:700;padding:3px 11px;border-radius:999px;background:var(--ok-wash);color:var(--ok)}
+  .meter{height:6px;border-radius:999px;background:var(--meter-track);overflow:hidden}
+  .meter i{display:block;height:100%;width:73%;border-radius:999px;background:var(--primary)}
+  .rec__why{align-self:flex-start;font-size:12px;padding:4px 12px;border-radius:999px;background:var(--primary-wash);color:var(--primary)}
+
+  /* mini layout */
+  .mini{border:1px solid var(--border);border-radius:var(--radius-card);overflow:hidden;background:var(--surface)}
+  .mini__nav{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border)}
+  .mini__brand{font-family:var(--font-display);font-weight:600;font-size:16px;color:var(--fg);display:flex;align-items:center;gap:7px}
+  .mini__leaf{width:16px;height:16px;fill:none;stroke:var(--primary);stroke-width:1.8}
+  .mini__links{display:flex;gap:14px;font-size:13px;color:var(--fg-muted)}
+  .mini__hero{padding:22px 18px 24px}
+  .mini__hero .kick{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-muted);margin:0 0 8px}
+  .mini__hero h3{font-family:var(--font-display);font-weight:var(--display-weight,600);font-size:26px;line-height:1.1;letter-spacing:var(--display-ls,-0.02em);margin:0 0 8px;color:var(--fg);max-width:22ch}
+  .mini__hero p{margin:0 0 16px;color:var(--fg-body);font-size:14px;max-width:48ch}
+
+  .twocol{display:grid;gap:26px;grid-template-columns:1fr}
+  @media(min-width:860px){
+    .style__body{grid-template-columns:1fr}
+    .twocol{grid-template-columns:1fr 1fr;align-items:start}
+  }
+  h4.sec{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-muted);margin:0 0 12px;font-family:Inter,sans-serif;font-weight:600}
+  .block{display:flex;flex-direction:column;gap:12px}
+
+  /* ============ TOKEN SETIAP GAYA ============ */
+  .seed{
+    --bg:#fcfcf7;--surface:#fcfcf7;--fg:#1c3a13;--fg-body:#3c463a;--fg-muted:#6e6e6e;
+    --primary:#1c3a13;--on-primary:#fcfcf7;--primary-wash:#e8efe3;
+    --border:#e5e7eb;--meter-track:#ecefec;--ok:#1f5a43;--ok-wash:#e3eee7;
+    --chip-bg:#f3f2ec;--chip-fg:#565c45;
+    --font-display:Inter,sans-serif;--display-weight:600;--display-ls:-0.03em;
+    --radius-card:16px;--radius-btn:999px;--radius-input:8px;--elev:none;
+  }
+  .zen{
+    --bg:#F7F5F1;--surface:#FFFFFF;--fg:#22262B;--fg-body:#3E444B;--fg-muted:#666D75;
+    --primary:#AC5064;--on-primary:#FFFFFF;--primary-wash:#f3e6ea;
+    --border:#D6D1C7;--meter-track:#EEEAE3;--ok:#4E7A62;--ok-wash:#e7efe9;
+    --chip-bg:#EEEAE3;--chip-fg:#545B63;
+    --font-display:'Shippori Mincho','Newsreader',Georgia,serif;--display-weight:600;--display-ls:-0.01em;--body-size:17px;
+    --radius-card:14px;--radius-btn:999px;--radius-input:8px;--elev:0 1px 2px rgba(34,38,43,.05),0 10px 30px rgba(34,38,43,.05);
+  }
+  .vellum{
+    --bg:#fdfcf9;--surface:#ffffff;--fg:#1e2220;--fg-body:#3a423f;--fg-muted:#6b756f;
+    --primary:#5e7a6e;--on-primary:#ffffff;--primary-wash:#e8efe9;
+    --border:#ddd9d4;--meter-track:#efece7;--ok:#5e7a6e;--ok-wash:#e8efe9;
+    --chip-bg:#f6ece4;--chip-fg:#8a5a44;
+    --font-display:'Fraunces',Georgia,serif;--display-weight:700;--display-ls:-0.03em;
+    --radius-card:16px;--radius-btn:12px;--radius-input:12px;--elev:0 1px 2px rgba(30,34,32,.05),0 12px 32px rgba(30,34,32,.06);
+  }
+  .linen{
+    --bg:#FAF7F2;--surface:#FFFFFF;--fg:#1C1B1A;--fg-body:#3A3733;--fg-muted:#8A7E6E;
+    --primary:#9A3412;--on-primary:#FFFFFF;--primary-wash:#f4e6dd;
+    --border:#DDD3C5;--meter-track:#EFE7DB;--ok:#1F7A3D;--ok-wash:#e3f1e8;
+    --chip-bg:#F0EAE0;--chip-fg:#6B5E4A;
+    --font-display:'Fraunces',Georgia,serif;--display-weight:600;--display-ls:-0.025em;--body-size:17px;
+    --radius-card:16px;--radius-btn:10px;--radius-input:10px;--elev:0 1px 2px rgba(28,27,26,.05),0 14px 34px rgba(28,27,26,.06);
+  }
+  .manuscript{
+    --bg:#faf6f0;--surface:#fffdf9;--fg:#1a1917;--fg-body:#4a463d;--fg-muted:#6b6558;
+    --primary:#5c7a57;--on-primary:#fffdf9;--primary-wash:#e8eee6;
+    --border:#e5dcc8;--meter-track:#ece4d3;--ok:#5c7a57;--ok-wash:#e8eee6;
+    --chip-bg:#f0ebe3;--chip-fg:#6b6558;
+    --font-display:'Newsreader',Georgia,serif;--display-weight:500;--display-ls:-0.01em;--body-size:17px;
+    --radius-card:8px;--radius-btn:6px;--radius-input:6px;--elev:none;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="intro">
+    <h1>Pratinjau gaya redesain — Ask Soteria</h1>
+    <p>Lima arah visual untuk aplikasi konsultasi nutrisi premium, dibangun dari design token nyata (warna, font, radius) tiap gaya. Komponen contoh memakai pola asli Ask Soteria: kartu rekomendasi dengan persentase kecocokan, meter, dan label.</p>
+    <p>Semua berbasis latar terang &amp; natural agar selaras dengan identitas hijau yang ada, lalu dinaikkan ke kesan premium.</p>
+    <div class="legend">
+      <span>Swatch warna</span><span>Heading + isi</span><span>Tombol</span><span>Input</span><span>Kartu rekomendasi</span><span>Mini layout</span>
+    </div>
+    <p class="meta">Sumber token: NeedMCP design catalog · dibuat untuk perbandingan, bukan kode final</p>
+  </header>
+
+  <div class="styles">
+    <!-- Dibangkitkan per gaya -->
+    <section class="style seed">
+      <div class="style__bar"><b>1 · Seed</b><span class="slug">style:seed</span><span class="fonts">Inter · botanical-clinical · tombol pill · flat</span></div>
+      <div class="style__body">
+        <div class="block"><h4 class="sec">Palet</h4>
+          <div class="swatches">
+            <div class="sw"><i style="background:#1c3a13"></i><span>#1c3a13</span><small>primary</small></div>
+            <div class="sw"><i style="background:#757c5d"></i><span>#757c5d</span><small>secondary</small></div>
+            <div class="sw"><i style="background:#d3fa99"></i><span>#d3fa99</span><small>aksen</small></div>
+            <div class="sw"><i style="background:#698e79"></i><span>#698e79</span><small>success</small></div>
+            <div class="sw"><i style="background:#b85a45"></i><span>#b85a45</span><small>danger</small></div>
+            <div class="sw"><i style="background:#fcfcf7;border-color:#e5e7eb"></i><span>#fcfcf7</span><small>latar</small></div>
+          </div>
+        </div>
+        <div class="twocol">
+          <div class="type block">
+            <h4 class="sec">Tipografi</h4>
+            <div><h2>Temukan nutrisi yang sesuai</h2><p>Antarmuka klinis-botanis: tenang, flat, tanpa bayangan. Aksen hijau tua yang pekat dengan sentuhan lime segar.</p></div>
+          </div>
+          <div class="block">
+            <h4 class="sec">Kontrol</h4>
+            <div class="row"><span class="btn btn--primary">Mulai konsultasi</span><span class="btn btn--secondary">Masuk</span><span class="btn btn--ghost">Batal</span></div>
+            <div class="field"><label>Email</label><input placeholder="nama@contoh.com"></div>
+          </div>
+        </div>
+        <div class="twocol">
+          <div class="block"><h4 class="sec">Kartu rekomendasi</h4>
+            <div class="rec" style="--rec-top:3px solid #a87a2b">
+              <div class="rec__mono">F</div>
+              <div class="rec__body">
+                <h3 class="rec__name">Formula 1 (Shake)</h3>
+                <span class="chip">Bubuk</span>
+                <p class="rec__desc">Nutrisi pengganti makan yang menjadi paket dasar.</p>
+                <div class="rec__score"><span class="rec__pct">73%</span><span class="label">Sesuai</span></div>
+                <div class="meter"><i></i></div>
+                <span class="rec__why">Cocok untuk: Menurunkan berat badan</span>
+              </div>
+            </div>
+          </div>
+          <div class="block"><h4 class="sec">Mini layout</h4>
+            <div class="mini">
+              <div class="mini__nav"><span class="mini__brand"><svg class="mini__leaf" viewBox="0 0 24 24"><path d="M5 19C5 10.5 10.5 5 19 5c0 8.5-5.5 14-14 14z"/><path d="M5 19l8.5-8.5"/></svg>Ask Soteria</span><span class="mini__links"><span>Konsultasi</span><span>Produk</span></span></div>
+              <div class="mini__hero"><p class="kick">Konsultasi nutrisi · Jayapura</p><h3>Nutrisi yang sesuai tujuan Anda</h3><p>Hitung tingkat kecocokan tiap produk.</p><span class="btn btn--primary">Mulai</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="style zen">
+      <div class="style__bar"><b>2 · Zen Season</b><span class="slug">style:zen-season</span><span class="fonts">Shippori Mincho serif · rose + sage · tenang</span></div>
+      <div class="style__body">
+        <div class="block"><h4 class="sec">Palet</h4>
+          <div class="swatches">
+            <div class="sw"><i style="background:#AC5064"></i><span>#AC5064</span><small>primary</small></div>
+            <div class="sw"><i style="background:#5B7A6E"></i><span>#5B7A6E</span><small>secondary</small></div>
+            <div class="sw"><i style="background:#E8C4C9"></i><span>#E8C4C9</span><small>aksen</small></div>
+            <div class="sw"><i style="background:#4E7A62"></i><span>#4E7A62</span><small>success</small></div>
+            <div class="sw"><i style="background:#B0524A"></i><span>#B0524A</span><small>danger</small></div>
+            <div class="sw"><i style="background:#F7F5F1;border-color:#D6D1C7"></i><span>#F7F5F1</span><small>latar</small></div>
+          </div>
+        </div>
+        <div class="twocol">
+          <div class="type block"><h4 class="sec">Tipografi</h4>
+            <div><h2>Temukan nutrisi yang sesuai</h2><p>Serif Jepang yang lembut di atas kertas hangat. Kesan jurnal wellness, teduh, dan personal dengan aksen rose.</p></div>
+          </div>
+          <div class="block"><h4 class="sec">Kontrol</h4>
+            <div class="row"><span class="btn btn--primary">Mulai konsultasi</span><span class="btn btn--secondary">Masuk</span><span class="btn btn--ghost">Batal</span></div>
+            <div class="field"><label>Email</label><input placeholder="nama@contoh.com"></div>
+          </div>
+        </div>
+        <div class="twocol">
+          <div class="block"><h4 class="sec">Kartu rekomendasi</h4>
+            <div class="rec">
+              <div class="rec__mono">F</div>
+              <div class="rec__body"><h3 class="rec__name">Formula 1 (Shake)</h3><span class="chip">Bubuk</span><p class="rec__desc">Nutrisi pengganti makan yang menjadi paket dasar.</p><div class="rec__score"><span class="rec__pct">73%</span><span class="label">Sesuai</span></div><div class="meter"><i></i></div><span class="rec__why">Cocok untuk: Menurunkan berat badan</span></div>
+            </div>
+          </div>
+          <div class="block"><h4 class="sec">Mini layout</h4>
+            <div class="mini"><div class="mini__nav"><span class="mini__brand"><svg class="mini__leaf" viewBox="0 0 24 24"><path d="M5 19C5 10.5 10.5 5 19 5c0 8.5-5.5 14-14 14z"/><path d="M5 19l8.5-8.5"/></svg>Ask Soteria</span><span class="mini__links"><span>Konsultasi</span><span>Produk</span></span></div><div class="mini__hero"><p class="kick">Konsultasi nutrisi · Jayapura</p><h3>Nutrisi yang sesuai tujuan Anda</h3><p>Hitung tingkat kecocokan tiap produk.</p><span class="btn btn--primary">Mulai</span></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="style vellum">
+      <div class="style__bar"><b>3 · Vellum Bloom</b><span class="slug">style:vellum-bloom</span><span class="fonts">Fraunces serif · sage + apricot · premium minimal</span></div>
+      <div class="style__body">
+        <div class="block"><h4 class="sec">Palet</h4>
+          <div class="swatches">
+            <div class="sw"><i style="background:#5e7a6e"></i><span>#5e7a6e</span><small>primary</small></div>
+            <div class="sw"><i style="background:#d9a78e"></i><span>#d9a78e</span><small>secondary</small></div>
+            <div class="sw"><i style="background:#e8c4b8"></i><span>#e8c4b8</span><small>aksen</small></div>
+            <div class="sw"><i style="background:#7a9bb5"></i><span>#7a9bb5</span><small>info</small></div>
+            <div class="sw"><i style="background:#d07a6e"></i><span>#d07a6e</span><small>danger</small></div>
+            <div class="sw"><i style="background:#fdfcf9;border-color:#ddd9d4"></i><span>#fdfcf9</span><small>latar</small></div>
+          </div>
+        </div>
+        <div class="twocol">
+          <div class="type block"><h4 class="sec">Tipografi</h4>
+            <div><h2>Temukan nutrisi yang sesuai</h2><p>Fraunces yang tebal dan ekspresif di atas vellum porselen, dipadu hijau sage dan apricot hangat. Modern, mahal, tetap ramah.</p></div>
+          </div>
+          <div class="block"><h4 class="sec">Kontrol</h4>
+            <div class="row"><span class="btn btn--primary">Mulai konsultasi</span><span class="btn btn--secondary">Masuk</span><span class="btn btn--ghost">Batal</span></div>
+            <div class="field"><label>Email</label><input placeholder="nama@contoh.com"></div>
+          </div>
+        </div>
+        <div class="twocol">
+          <div class="block"><h4 class="sec">Kartu rekomendasi</h4>
+            <div class="rec"><div class="rec__mono">F</div><div class="rec__body"><h3 class="rec__name">Formula 1 (Shake)</h3><span class="chip">Bubuk</span><p class="rec__desc">Nutrisi pengganti makan yang menjadi paket dasar.</p><div class="rec__score"><span class="rec__pct">73%</span><span class="label">Sesuai</span></div><div class="meter"><i></i></div><span class="rec__why">Cocok untuk: Menurunkan berat badan</span></div></div>
+          </div>
+          <div class="block"><h4 class="sec">Mini layout</h4>
+            <div class="mini"><div class="mini__nav"><span class="mini__brand"><svg class="mini__leaf" viewBox="0 0 24 24"><path d="M5 19C5 10.5 10.5 5 19 5c0 8.5-5.5 14-14 14z"/><path d="M5 19l8.5-8.5"/></svg>Ask Soteria</span><span class="mini__links"><span>Konsultasi</span><span>Produk</span></span></div><div class="mini__hero"><p class="kick">Konsultasi nutrisi · Jayapura</p><h3>Nutrisi yang sesuai tujuan Anda</h3><p>Hitung tingkat kecocokan tiap produk.</p><span class="btn btn--primary">Mulai</span></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="style linen">
+      <div class="style__bar"><b>4 · Linen Meridian</b><span class="slug">style:linen-meridian</span><span class="fonts">Fraunces serif · terracotta + ink · editorial Apple-like</span></div>
+      <div class="style__body">
+        <div class="block"><h4 class="sec">Palet</h4>
+          <div class="swatches">
+            <div class="sw"><i style="background:#9A3412"></i><span>#9A3412</span><small>primary</small></div>
+            <div class="sw"><i style="background:#1C1B1A"></i><span>#1C1B1A</span><small>secondary</small></div>
+            <div class="sw"><i style="background:#E8A06A"></i><span>#E8A06A</span><small>aksen</small></div>
+            <div class="sw"><i style="background:#1F7A3D"></i><span>#1F7A3D</span><small>success</small></div>
+            <div class="sw"><i style="background:#C62828"></i><span>#C62828</span><small>danger</small></div>
+            <div class="sw"><i style="background:#FAF7F2;border-color:#DDD3C5"></i><span>#FAF7F2</span><small>latar</small></div>
+          </div>
+        </div>
+        <div class="twocol">
+          <div class="type block"><h4 class="sec">Tipografi</h4>
+            <div><h2>Temukan nutrisi yang sesuai</h2><p>Disiplin editorial seperti majalah: linen hangat, serif Fraunces, dan satu aksen terracotta yang tegas. Tenang, mewah, penuh keyakinan.</p></div>
+          </div>
+          <div class="block"><h4 class="sec">Kontrol</h4>
+            <div class="row"><span class="btn btn--primary">Mulai konsultasi</span><span class="btn btn--secondary">Masuk</span><span class="btn btn--ghost">Batal</span></div>
+            <div class="field"><label>Email</label><input placeholder="nama@contoh.com"></div>
+          </div>
+        </div>
+        <div class="twocol">
+          <div class="block"><h4 class="sec">Kartu rekomendasi</h4>
+            <div class="rec"><div class="rec__mono">F</div><div class="rec__body"><h3 class="rec__name">Formula 1 (Shake)</h3><span class="chip">Bubuk</span><p class="rec__desc">Nutrisi pengganti makan yang menjadi paket dasar.</p><div class="rec__score"><span class="rec__pct">73%</span><span class="label">Sesuai</span></div><div class="meter"><i></i></div><span class="rec__why">Cocok untuk: Menurunkan berat badan</span></div></div>
+          </div>
+          <div class="block"><h4 class="sec">Mini layout</h4>
+            <div class="mini"><div class="mini__nav"><span class="mini__brand"><svg class="mini__leaf" viewBox="0 0 24 24"><path d="M5 19C5 10.5 10.5 5 19 5c0 8.5-5.5 14-14 14z"/><path d="M5 19l8.5-8.5"/></svg>Ask Soteria</span><span class="mini__links"><span>Konsultasi</span><span>Produk</span></span></div><div class="mini__hero"><p class="kick">Konsultasi nutrisi · Jayapura</p><h3>Nutrisi yang sesuai tujuan Anda</h3><p>Hitung tingkat kecocokan tiap produk.</p><span class="btn btn--primary">Mulai</span></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="style manuscript">
+      <div class="style__bar"><b>5 · Sage Manuscript</b><span class="slug">style:sage-manuscript</span><span class="fonts">Newsreader serif · sage + cream · radius ketat</span></div>
+      <div class="style__body">
+        <div class="block"><h4 class="sec">Palet</h4>
+          <div class="swatches">
+            <div class="sw"><i style="background:#5c7a57"></i><span>#5c7a57</span><small>primary</small></div>
+            <div class="sw"><i style="background:#2b2a26"></i><span>#2b2a26</span><small>secondary</small></div>
+            <div class="sw"><i style="background:#c98a2b"></i><span>#c98a2b</span><small>warning</small></div>
+            <div class="sw"><i style="background:#4a6fa5"></i><span>#4a6fa5</span><small>info</small></div>
+            <div class="sw"><i style="background:#b3402e"></i><span>#b3402e</span><small>danger</small></div>
+            <div class="sw"><i style="background:#faf6f0;border-color:#e5dcc8"></i><span>#faf6f0</span><small>latar</small></div>
+          </div>
+        </div>
+        <div class="twocol">
+          <div class="type block"><h4 class="sec">Tipografi</h4>
+            <div><h2>Temukan nutrisi yang sesuai</h2><p>Paling dekat dengan identitas hijau Ask Soteria saat ini — sage &amp; krem — tetapi dinaikkan lewat serif Newsreader dan sudut yang lebih tajam. Rapi, ilmiah, terpercaya.</p></div>
+          </div>
+          <div class="block"><h4 class="sec">Kontrol</h4>
+            <div class="row"><span class="btn btn--primary">Mulai konsultasi</span><span class="btn btn--secondary">Masuk</span><span class="btn btn--ghost">Batal</span></div>
+            <div class="field"><label>Email</label><input placeholder="nama@contoh.com"></div>
+          </div>
+        </div>
+        <div class="twocol">
+          <div class="block"><h4 class="sec">Kartu rekomendasi</h4>
+            <div class="rec"><div class="rec__mono">F</div><div class="rec__body"><h3 class="rec__name">Formula 1 (Shake)</h3><span class="chip">Bubuk</span><p class="rec__desc">Nutrisi pengganti makan yang menjadi paket dasar.</p><div class="rec__score"><span class="rec__pct">73%</span><span class="label">Sesuai</span></div><div class="meter"><i></i></div><span class="rec__why">Cocok untuk: Menurunkan berat badan</span></div></div>
+          </div>
+          <div class="block"><h4 class="sec">Mini layout</h4>
+            <div class="mini"><div class="mini__nav"><span class="mini__brand"><svg class="mini__leaf" viewBox="0 0 24 24"><path d="M5 19C5 10.5 10.5 5 19 5c0 8.5-5.5 14-14 14z"/><path d="M5 19l8.5-8.5"/></svg>Ask Soteria</span><span class="mini__links"><span>Konsultasi</span><span>Produk</span></span></div><div class="mini__hero"><p class="kick">Konsultasi nutrisi · Jayapura</p><h3>Nutrisi yang sesuai tujuan Anda</h3><p>Hitung tingkat kecocokan tiap produk.</p><span class="btn btn--primary">Mulai</span></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>
