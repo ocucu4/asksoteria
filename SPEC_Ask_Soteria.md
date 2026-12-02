@@ -508,7 +508,7 @@ Semua route `/admin/*` (kecuali login) dilindungi: tanpa sesi login → arahkan 
 - Kode kebutuhan atau nilai CF yang tidak valid di POST → abaikan dan tampilkan pesan galat sopan (validasi di server, jangan percaya form).
 - Tidak ada produk dengan CF > 0 → "Belum ada produk yang cocok. Silakan tanyakan langsung ke penjual."
 - Tamu yang sudah memakai 5 percobaan membuka `/konsultasi` atau mengirim `/hasil` → halaman "Batas percobaan tamu sudah habis" (bagian 9.1.1).
-- Pengunjung tanpa identitas membuka `/konsultasi`, `/hasil`, atau `/produk` → diarahkan ke beranda dengan pesan memilih jalur.
+- Pengunjung tanpa identitas membuka `/konsultasi` atau `/hasil` → diarahkan ke beranda dengan pesan memilih jalur. Halaman `/produk` terbuka untuk umum (lihat langkah 6).
 
 ---
 

@@ -866,9 +866,12 @@ def create_app(config=None):
                                **muat_tampilan_konsultasi(conn, id_konsultasi))
 
     @app.get("/produk")
-    @identitas_required
     def produk():
-        """Daftar semua produk, termasuk produk tambahan (PPP) dan info (Herbalifeline)."""
+        """Daftar semua produk, termasuk produk tambahan (PPP) dan info (Herbalifeline).
+
+        Halaman publik (bagian 9.5 langkah 6): pengunjung tanpa identitas boleh melihat
+        katalog produk tanpa harus masuk atau memulai sesi tamu.
+        """
         daftar = db.get_db().execute(
             "SELECT kode, nama_produk, bentuk, deskripsi, jenis, foto FROM produk "
             "ORDER BY CASE jenis WHEN 'rekomendasi' THEN 0 WHEN 'tambahan' THEN 1 ELSE 2 END, "

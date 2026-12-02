@@ -362,10 +362,13 @@ def test_perhitungan_tidak_tampil_bila_tanpa_hasil(client, jadi_tamu, sql):
 # Halaman publik lain: /produk dan /tentang (langkah 6)
 # ---------------------------------------------------------------------------
 
-def test_produk_tanpa_identitas_diarahkan_ke_beranda(client):
+def test_produk_terbuka_untuk_umum(client):
+    """Halaman publik: pengunjung tanpa identitas boleh melihat katalog produk."""
     resp = client.get("/produk")
-    assert resp.status_code == 302
-    assert resp.headers["Location"].endswith("/")
+    assert resp.status_code == 200
+    teks = resp.get_data(as_text=True)
+    assert "Produk Rumah Sehat Soteria" in teks
+    assert "Formula 1" in teks
 
 
 def test_produk_menampilkan_semua_produk_dan_peringatan(client, jadi_tamu):
