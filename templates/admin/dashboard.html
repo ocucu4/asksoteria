@@ -10,26 +10,36 @@
     <div class="dash-seksi">
       <h2 class="dash-seksi__judul">Konsultasi</h2>
       <div class="dash-grafik-kartu">
-        <div>
-          <p class="dash-grafik__angka">{{ jumlah.konsultasi }}</p>
-          <p class="dash-grafik__sub">Total konsultasi tersimpan</p>
+        <div class="dash-grafik__kepala">
+          <div>
+            <p class="dash-grafik__angka">{{ jumlah.konsultasi }}</p>
+            <p class="dash-grafik__sub">Total konsultasi tersimpan</p>
+          </div>
+          <div class="dash-grafik__pil" role="group" aria-label="Saring grafik berdasarkan jenis pengguna">
+            <button type="button" class="dash-grafik__chip dash-grafik__chip--aktif" data-seri="semua" aria-pressed="true">Semua</button>
+            <button type="button" class="dash-grafik__chip" data-seri="member" aria-pressed="false">Member</button>
+            <button type="button" class="dash-grafik__chip" data-seri="tamu" aria-pressed="false">Tamu</button>
+          </div>
         </div>
-        <svg class="dash-grafik__svg" viewBox="0 0 512 120" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="grafik-isi" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#87C968" stop-opacity="0.55"/>
-              <stop offset="100%" stop-color="#87C968" stop-opacity="0.12"/>
-            </linearGradient>
-          </defs>
-          <path d="M0,78 L58,72 L116,76 L174,64 L232,70 L290,56 L348,66 L392,28 L452,38 L512,24 L512,120 L0,120 Z" fill="url(#grafik-isi)"/>
-          <path d="M0,78 L58,72 L116,76 L174,64 L232,70 L290,56 L348,66 L392,28 L452,38 L512,24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="392" cy="28" r="5" fill="currentColor"/>
-        </svg>
-        <div class="dash-grafik__pil" aria-hidden="true">
-          <span class="dash-grafik__chip dash-grafik__chip--aktif">Semua</span>
-          <span class="dash-grafik__chip">{{ jumlah.member }} member</span>
-          <span class="dash-grafik__chip">{{ jumlah.aturan }} aturan</span>
-        </div>
+
+        <figure class="dash-grafik" data-grafik>
+          <figcaption class="sr-only">Jumlah konsultasi per bulan selama {{ grafik|length }} bulan terakhir. Arahkan kursor atau fokus ke titik untuk melihat angka tiap bulan.</figcaption>
+          {# SVG interaktif disuntikkan oleh app.js di sini. #}
+          <div class="dash-grafik__kanvas" data-grafik-kanvas></div>
+          {# Tanpa JavaScript atau untuk pembaca layar: data ditampilkan sebagai tabel. #}
+          <table class="dash-grafik__tabel">
+            <caption class="sr-only">Jumlah konsultasi per bulan</caption>
+            <thead>
+              <tr><th scope="col">Bulan</th><th scope="col" class="angka">Semua</th><th scope="col" class="angka">Member</th><th scope="col" class="angka">Tamu</th></tr>
+            </thead>
+            <tbody>
+              {% for t in grafik %}
+                <tr><th scope="row">{{ t.label }}</th><td class="angka">{{ t.semua }}</td><td class="angka">{{ t.member }}</td><td class="angka">{{ t.tamu }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <script type="application/json" data-grafik-data>{{ grafik_json | safe }}</script>
+        </figure>
       </div>
     </div>
 

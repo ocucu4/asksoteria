@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 import sqlite3
+from datetime import date
 from functools import wraps
 from pathlib import Path
 
@@ -141,6 +142,41 @@ def format_tanggal(teks):
 def format_tanggal_singkat(teks):
     """'2026-11-11 14:03:22' -> '11 November 2026' (tanpa jam)."""
     return format_tanggal(teks).split(",")[0]
+
+
+def seri_konsultasi_bulanan(conn, n_bulan=6, hari_ini=None):
+    """Jumlah konsultasi per bulan untuk n_bulan terakhir (termasuk bulan ini).
+
+    Mengembalikan daftar titik berurutan dari paling lama ke terbaru, masing-masing
+    {"label": "Nov 2026", "semua": x, "member": y, "tamu": z}. Bulan tanpa data diisi nol.
+    """
+    hari_ini = hari_ini or date.today()
+    bulan_list = []
+    tahun, bulan = hari_ini.year, hari_ini.month
+    for _ in range(max(1, n_bulan)):
+        bulan_list.append((tahun, bulan))
+        bulan -= 1
+        if bulan == 0:
+            bulan, tahun = 12, tahun - 1
+    bulan_list.reverse()
+    awal = f"{bulan_list[0][0]:04d}-{bulan_list[0][1]:02d}-01 00:00:00"
+    baris = conn.execute(
+        "SELECT strftime('%Y-%m', tanggal) AS ym, "
+        "SUM(CASE WHEN id_pengguna IS NOT NULL THEN 1 ELSE 0 END) AS member, "
+        "SUM(CASE WHEN id_tamu IS NOT NULL THEN 1 ELSE 0 END) AS tamu, "
+        "COUNT(*) AS semua "
+        "FROM konsultasi WHERE tanggal >= ? GROUP BY ym", (awal,)).fetchall()
+    peta = {r["ym"]: r for r in baris}
+    seri = []
+    for tahun, bulan in bulan_list:
+        r = peta.get(f"{tahun:04d}-{bulan:02d}")
+        seri.append({
+            "label": f"{NAMA_BULAN[bulan - 1][:3]} {tahun}",
+            "semua": r["semua"] if r else 0,
+            "member": r["member"] if r else 0,
+            "tamu": r["tamu"] if r else 0,
+        })
+    return seri
 
 
 # ---------------------------------------------------------------------------
@@ -1136,7 +1172,9 @@ def create_app(config=None):
                              ("aturan", "aturan"), ("konsultasi", "konsultasi"),
                              ("member", "pengguna")):
             jumlah[kunci] = conn.execute(f"SELECT COUNT(*) FROM {tabel}").fetchone()[0]
-        return render_template("admin/dashboard.html", jumlah=jumlah,
+        grafik = seri_konsultasi_bulanan(conn)
+        return render_template("admin/dashboard.html", jumlah=jumlah, grafik=grafik,
+                               grafik_json=json.dumps(grafik, ensure_ascii=False),
                                tab_aktif="admin_dashboard")
 
     @app.route("/admin/produk", methods=["GET", "POST"])

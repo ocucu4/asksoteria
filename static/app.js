@@ -146,4 +146,117 @@
       });
     });
   }
+
+  // Grafik konsultasi interaktif (dashboard admin): render SVG dari data asli,
+  // tooltip saat hover, dan chip untuk menyaring Semua/Member/Tamu.
+  var grafikWadah = document.querySelector("[data-grafik]");
+  if (grafikWadah) {
+    var gKanvas = grafikWadah.querySelector("[data-grafik-kanvas]");
+    var gDataEl = grafikWadah.querySelector("[data-grafik-data]");
+    var kartu = grafikWadah.closest(".dash-grafik-kartu") || grafikWadah.parentNode;
+    var gChips = kartu ? kartu.querySelectorAll("[data-seri]") : [];
+    var gTitik = [];
+    try { gTitik = JSON.parse(gDataEl.textContent); } catch (e) { gTitik = []; }
+
+    if (gKanvas && gTitik.length) {
+      var gSeri = "semua";
+      var gPosX = [], gPosY = [];
+      var gTip = document.createElement("div");
+      gTip.className = "dash-grafik__tip";
+      gTip.hidden = true;
+      grafikWadah.appendChild(gTip);
+
+      var gambarGrafik = function () {
+        var W = Math.max(gKanvas.clientWidth || grafikWadah.clientWidth || 512, 220);
+        var H = 150, padX = 12, padT = 16, padB = 26;
+        var innerW = W - padX * 2, innerH = H - padT - padB, dasar = padT + innerH;
+        var n = gTitik.length, maks = 1, i;
+        for (i = 0; i < n; i++) { maks = Math.max(maks, gTitik[i][gSeri] || 0); }
+        gPosX = []; gPosY = [];
+        for (i = 0; i < n; i++) {
+          var x = n === 1 ? W / 2 : padX + innerW * (i / (n - 1));
+          var y = dasar - innerH * ((gTitik[i][gSeri] || 0) / maks);
+          gPosX.push(x); gPosY.push(y);
+        }
+        var garis = "", j;
+        for (j = 0; j < n; j++) {
+          garis += (j ? " L" : "M") + gPosX[j].toFixed(1) + "," + gPosY[j].toFixed(1);
+        }
+        var area = garis + " L" + gPosX[n - 1].toFixed(1) + "," + dasar +
+                   " L" + gPosX[0].toFixed(1) + "," + dasar + " Z";
+        var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">';
+        svg += '<defs><linearGradient id="grafik-isi" x1="0" y1="0" x2="0" y2="1">';
+        svg += '<stop offset="0%" stop-color="#87C968" stop-opacity="0.5"/>';
+        svg += '<stop offset="100%" stop-color="#87C968" stop-opacity="0.06"/></linearGradient></defs>';
+        svg += '<path d="' + area + '" fill="url(#grafik-isi)"/>';
+        svg += '<line class="dash-grafik__panduan" x1="0" y1="' + padT + '" x2="0" y2="' + dasar + '" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>';
+        svg += '<path d="' + garis + '" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
+        for (j = 0; j < n; j++) {
+          svg += '<circle class="dash-grafik__titik" data-i="' + j + '" cx="' + gPosX[j].toFixed(1) + '" cy="' + gPosY[j].toFixed(1) + '" r="3.5" fill="currentColor"/>';
+          svg += '<text class="dash-grafik__sumbu" x="' + gPosX[j].toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + gTitik[j].label.split(" ")[0] + '</text>';
+        }
+        svg += '</svg>';
+        gKanvas.innerHTML = svg;
+      };
+
+      var gPanduan, gTitikEls;
+      var sembunyiTip = function () {
+        gTip.hidden = true;
+        if (gPanduan) gPanduan.setAttribute("opacity", "0");
+        if (gTitikEls) gTitikEls.forEach(function (c) { c.setAttribute("r", "3.5"); });
+      };
+      var tampilTip = function (i) {
+        var t = gTitik[i];
+        gTip.innerHTML = '<span class="dash-grafik__tip-bulan">' + t.label + '</span>' +
+                         '<span class="dash-grafik__tip-nilai">' + (t[gSeri] || 0) + ' konsultasi</span>';
+        gTip.hidden = false;
+        gTip.style.left = gPosX[i] + "px";
+        gTip.style.top = Math.max(gPosY[i], 6) + "px";
+        if (gPanduan) {
+          gPanduan.setAttribute("x1", gPosX[i]);
+          gPanduan.setAttribute("x2", gPosX[i]);
+          gPanduan.setAttribute("opacity", "0.45");
+        }
+        if (gTitikEls) gTitikEls.forEach(function (c, idx) { c.setAttribute("r", idx === i ? "5.5" : "3.5"); });
+      };
+      var terdekat = function (clientX) {
+        var rect = gKanvas.getBoundingClientRect();
+        var x = clientX - rect.left, best = 0, bd = Infinity, i;
+        for (i = 0; i < gPosX.length; i++) {
+          var d = Math.abs(gPosX[i] - x);
+          if (d < bd) { bd = d; best = i; }
+        }
+        return best;
+      };
+      var render = function () {
+        gambarGrafik();
+        gPanduan = gKanvas.querySelector(".dash-grafik__panduan");
+        gTitikEls = gKanvas.querySelectorAll(".dash-grafik__titik");
+        sembunyiTip();
+      };
+
+      gKanvas.addEventListener("mousemove", function (e) { tampilTip(terdekat(e.clientX)); });
+      gKanvas.addEventListener("mouseleave", sembunyiTip);
+
+      gChips.forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          gSeri = chip.getAttribute("data-seri") || "semua";
+          gChips.forEach(function (c) {
+            var aktif = c === chip;
+            c.classList.toggle("dash-grafik__chip--aktif", aktif);
+            c.setAttribute("aria-pressed", String(aktif));
+          });
+          render();
+        });
+      });
+
+      var gTimer;
+      window.addEventListener("resize", function () {
+        clearTimeout(gTimer);
+        gTimer = setTimeout(render, 150);
+      });
+
+      render();
+    }
+  }
 })();

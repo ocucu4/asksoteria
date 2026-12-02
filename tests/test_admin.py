@@ -1,6 +1,8 @@
 """Tes halaman admin dan perintah buat-admin (langkah 8, bagian 9.2 dan 10)."""
 
+import json
 import re
+from datetime import date
 
 import pytest
 
@@ -568,3 +570,68 @@ def test_login_admin_tanpa_csrf_ditolak(app, client):
     assert resp.status_code == 403
     with client.session_transaction() as s:
         assert "admin_id" not in s
+
+
+# ---------------------------------------------------------------------------
+# Grafik konsultasi di dashboard (seri_konsultasi_bulanan + data JSON)
+# ---------------------------------------------------------------------------
+
+def _tambah_konsultasi(sql, tanggal, id_tamu=None, id_pengguna=None):
+    sql("INSERT INTO konsultasi (id_tamu, id_pengguna, tanggal) VALUES (?, ?, ?)",
+        (id_tamu, id_pengguna, tanggal))
+
+
+def _tamu_dan_member(sql):
+    sql("INSERT INTO tamu (token) VALUES ('t-grafik')")
+    id_tamu = sql("SELECT id_tamu FROM tamu WHERE token = 't-grafik'")[0][0]
+    sql("INSERT INTO pengguna (username, email, no_telp, password_hash, setuju_pada) "
+        "VALUES ('m-grafik', 'm-grafik@contoh.test', '628111', 'h', datetime('now'))")
+    id_pengguna = sql("SELECT id_pengguna FROM pengguna WHERE username = 'm-grafik'")[0][0]
+    return id_tamu, id_pengguna
+
+
+def test_seri_konsultasi_bulanan_mengelompokkan_per_bulan(app, sql):
+    import app as modul_app
+    id_tamu, id_pengguna = _tamu_dan_member(sql)
+    _tambah_konsultasi(sql, "2026-07-10 09:00:00", id_pengguna=id_pengguna)   # Jul, member
+    _tambah_konsultasi(sql, "2026-11-15 09:00:00", id_tamu=id_tamu)           # Nov, tamu
+    _tambah_konsultasi(sql, "2026-12-01 09:00:00", id_tamu=id_tamu)           # Des, tamu
+    _tambah_konsultasi(sql, "2026-12-02 09:00:00", id_tamu=id_tamu)           # Des, tamu
+    _tambah_konsultasi(sql, "2026-12-03 09:00:00", id_pengguna=id_pengguna)   # Des, member
+    _tambah_konsultasi(sql, "2026-06-30 09:00:00", id_tamu=id_tamu)           # di luar jendela
+
+    conn = db.sambung(app.config["DATABASE"])
+    try:
+        seri = modul_app.seri_konsultasi_bulanan(conn, hari_ini=date(2026, 12, 3))
+    finally:
+        conn.close()
+
+    assert [t["label"] for t in seri] == ["Jul 2026", "Agu 2026", "Sep 2026",
+                                          "Okt 2026", "Nov 2026", "Des 2026"]
+    jul, agu, sep, okt, nov, des = seri
+    assert (jul["semua"], jul["member"], jul["tamu"]) == (1, 1, 0)
+    assert (agu["semua"], sep["semua"], okt["semua"]) == (0, 0, 0)
+    assert (nov["semua"], nov["member"], nov["tamu"]) == (1, 0, 1)
+    assert (des["semua"], des["member"], des["tamu"]) == (3, 1, 2)
+    # Konsultasi 30 Juni berada di luar jendela 6 bulan dan tidak ikut dihitung.
+    assert sum(t["semua"] for t in seri) == 5
+
+
+def test_dashboard_menyuntikkan_data_grafik_json(client, jadi_admin, sql):
+    jadi_admin()
+    id_tamu, id_pengguna = _tamu_dan_member(sql)
+    bulan_ini = f"{date.today():%Y-%m}"
+    _tambah_konsultasi(sql, f"{bulan_ini}-01 09:00:00", id_tamu=id_tamu)
+    _tambah_konsultasi(sql, f"{bulan_ini}-02 09:00:00", id_tamu=id_tamu)
+    _tambah_konsultasi(sql, f"{bulan_ini}-03 09:00:00", id_pengguna=id_pengguna)
+
+    teks = client.get("/admin").get_data(as_text=True)
+    cocok = re.search(r'data-grafik-data[^>]*>(.*?)</script>', teks, re.S)
+    assert cocok, "blok data grafik tidak ditemukan di dashboard"
+    seri = json.loads(cocok.group(1))
+    assert len(seri) == 6
+    terakhir = seri[-1]
+    assert (terakhir["semua"], terakhir["member"], terakhir["tamu"]) == (3, 1, 2)
+    # Tabel cadangan (tanpa JavaScript) memuat label tiap bulan dari seri yang sama.
+    for titik in seri:
+        assert titik["label"] in teks
