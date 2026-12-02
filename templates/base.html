@@ -16,7 +16,7 @@
         </form>
       </li>
     {% elif member %}
-      <li class="menu__sapaan"><span class="avatar-huruf" aria-hidden="true">{{ (member.nama_tampilan or member.username)[:1]|upper }}</span><span>Halo, {{ member.nama_tampilan or member.username }}</span></li>
+      <li class="menu__sapaan"><a class="menu__profil{% if request.endpoint == 'profil' %} menu__profil--aktif{% endif %}" href="{{ url_for('profil') }}"{% if request.endpoint == 'profil' %} aria-current="page"{% endif %}><span class="avatar-huruf" aria-hidden="true">{{ (member.nama_tampilan or member.username)[:1]|upper }}</span><span>Halo, {{ member.nama_tampilan or member.username }}</span></a></li>
       {{ tautan_menu('konsultasi', 'Konsultasi') }}
       {{ tautan_menu('riwayat', 'Riwayat Saya') }}
       {{ tautan_menu('produk', 'Produk') }}
@@ -203,6 +203,7 @@
               <a href="{{ url_for('konsultasi') }}">Konsultasi</a>
               {% if member %}
                 <a href="{{ url_for('riwayat') }}">Riwayat Saya</a>
+                <a href="{{ url_for('profil') }}">Profil</a>
               {% endif %}
             {% endif %}
             <a href="{{ url_for('tentang') }}">Tentang</a>

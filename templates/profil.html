@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
+{% block judul %}Profil & Pengaturan{% endblock %}
+
+{% macro kolom(nama, label, jenis="text", nilai="", wajib=true, autocomplete="", petunjuk="", di_banner=false) %}
+  <div class="kolom{% if di_banner %} kolom--di-banner{% endif %}{% if galat.get(nama) %} kolom--galat{% endif %}">
+    <label class="kolom__label" for="{{ nama }}">{{ label }}{% if not wajib %} <span class="kolom__opsional">(opsional)</span>{% endif %}</label>
+    {% if petunjuk %}<p class="kolom__petunjuk" id="{{ nama }}-petunjuk">{{ petunjuk }}</p>{% endif %}
+    <input class="kolom__isian" type="{{ jenis }}" id="{{ nama }}" name="{{ nama }}"
+           {% if jenis != "password" %}value="{{ nilai }}"{% endif %}
+           {% if wajib %}required{% endif %}
+           {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+           {% if galat.get(nama) %}aria-invalid="true" aria-describedby="{{ nama }}-galat"
+           {% elif petunjuk %}aria-describedby="{{ nama }}-petunjuk"{% endif %}>
+    {% if galat.get(nama) %}<p class="kolom__galat" id="{{ nama }}-galat">{{ ikon('seru', 'ikon--kecil') }}<span>{{ galat[nama] }}</span></p>{% endif %}
+  </div>
+{% endmacro %}
+
+{% block isi %}
+<section class="profil">
+  <header class="halaman-kepala">
+    <h1>Profil &amp; Pengaturan</h1>
+    <p>Perbarui data akun Anda, ubah kata sandi, atau hapus akun.</p>
+  </header>
+
+  {# ---------- Banner teal: data profil ---------- #}
+  <form method="post" action="{{ url_for('simpan_profil') }}" class="profil-banner" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="profil-banner__kepala">
+      <span class="avatar-huruf avatar-huruf--besar" aria-hidden="true">{{ (akun.nama_tampilan or akun.username)[:1]|upper }}</span>
+      <div class="profil-banner__sapaan">
+        <p class="profil-banner__halo">Halo, {{ akun.nama_tampilan or akun.username }}</p>
+        <p class="profil-banner__meta">@{{ akun.username }} · member sejak {{ akun.dibuat|tanggal_singkat }}</p>
+      </div>
+    </div>
+
+    {% if galat %}
+      <p class="pesan pesan--galat" role="alert">{{ ikon('seru') }}<span>Periksa kembali isian yang ditandai di bawah.</span></p>
+    {% endif %}
+
+    <div class="profil-banner__grid">
+      {{ kolom("nama_tampilan", "Nama tampilan", nilai=(isian.get('nama_tampilan') if isian else akun.nama_tampilan) or "", wajib=false, autocomplete="nickname", di_banner=true) }}
+      {{ kolom("email", "Email", jenis="email", nilai=(isian.get('email') if isian else akun.email) or "", autocomplete="email", di_banner=true) }}
+      {{ kolom("no_telp", "Nomor telepon", jenis="tel", nilai=(isian.get('no_telp') if isian else akun.no_telp) or "", autocomplete="tel", petunjuk="Contoh: 081234567890 atau +6281234567890.", di_banner=true) }}
+    </div>
+    <div class="profil-banner__aksi">
+      <p class="profil-banner__catatan">Username tidak dapat diubah.</p>
+      <button type="submit" class="tombol tombol--utama">Simpan profil</button>
+    </div>
+  </form>
+
+  {# ---------- Kartu: ubah kata sandi ---------- #}
+  <section class="profil-kartu" aria-labelledby="judul-sandi">
+    <h2 class="profil-kartu__judul" id="judul-sandi">Ubah kata sandi</h2>
+    <p class="profil-kartu__teks">Masukkan kata sandi saat ini, lalu kata sandi baru dua kali.</p>
+    <form method="post" action="{{ url_for('ganti_sandi') }}" class="profil-kartu__form" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ kolom("sandi_lama", "Kata sandi saat ini", jenis="password", autocomplete="current-password") }}
+      <div class="form-akun__grid">
+        {{ kolom("password", "Kata sandi baru", jenis="password", autocomplete="new-password", petunjuk="Minimal 8 karakter.") }}
+        {{ kolom("konfirmasi", "Ulangi kata sandi baru", jenis="password", autocomplete="new-password") }}
+      </div>
+      <button type="submit" class="tombol tombol--sekunder">Perbarui kata sandi</button>
+    </form>
+  </section>
+
+  {# ---------- Kartu: hapus akun ---------- #}
+  <section class="profil-kartu profil-kartu--bahaya" aria-labelledby="judul-hapus">
+    <h2 class="profil-kartu__judul" id="judul-hapus">Hapus akun</h2>
+    <p class="profil-kartu__teks">Menghapus akun akan menghapus <strong>permanen</strong> seluruh data akun dan riwayat konsultasi Anda. Tindakan ini tidak dapat dibatalkan.</p>
+    <details class="profil-hapus">
+      <summary class="tombol tombol--bahaya-garis">{{ ikon('hapus', 'ikon--kecil') }}Hapus akun saya</summary>
+      <form method="post" action="{{ url_for('hapus_akun') }}" class="profil-hapus__form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {{ kolom("password", "Ketik kata sandi untuk memastikan", jenis="password", autocomplete="current-password") }}
+        <button type="submit" class="tombol tombol--bahaya-isi">{{ ikon('hapus', 'ikon--kecil') }}Ya, hapus akun permanen</button>
+      </form>
+    </details>
+  </section>
+</section>
+{% endblock %}

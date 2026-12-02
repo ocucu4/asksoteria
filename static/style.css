@@ -1364,6 +1364,115 @@ main.wadah {
 .form-akun__alternatif a:hover { text-decoration: underline; }
 .form-akun__alternatif + .form-akun__alternatif { margin-top: calc(var(--j-3) * -1); }
 
+/* Profil & Pengaturan member */
+.profil {
+  display: flex;
+  flex-direction: column;
+  gap: var(--j-5);
+  max-width: var(--lebar-form-daftar);
+  margin-inline: auto;
+}
+.profil .halaman-kepala { max-width: none; }
+
+.profil-banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--j-4);
+  padding: 28px;
+  background: var(--teal);
+  border-radius: var(--radius-kartu);
+  box-shadow: var(--bayangan);
+  color: #F3F6EE;
+}
+.profil-banner__kepala { display: flex; align-items: center; gap: var(--j-3); }
+.avatar-huruf--besar {
+  width: 52px;
+  height: 52px;
+  font-size: var(--teks-22);
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+}
+.profil-banner__halo { font-size: var(--teks-22); font-weight: var(--berat-judul); color: #FFFFFF; }
+.profil-banner__meta { margin-top: 2px; font-size: var(--teks-14); color: #E4F1F1; }
+
+.profil-banner__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--j-4);
+}
+.profil-banner .kolom--di-banner .kolom__label { color: #F3F6EE; }
+.profil-banner .kolom--di-banner .kolom__opsional { color: #CFE5E5; font-weight: var(--berat-normal); }
+.profil-banner .kolom--di-banner .kolom__petunjuk { color: #DCECEC; }
+.profil-banner .kolom__isian { background: #FFFFFF; border-color: transparent; }
+.profil-banner .kolom__isian:hover { border-color: #FFFFFF; }
+.profil-banner .kolom__isian:focus-visible { border-color: var(--hijau-900); }
+.profil-banner .kolom__galat { color: #FFE1D3; }
+
+.profil-banner__aksi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--j-3);
+}
+.profil-banner__catatan { font-size: var(--teks-13); color: #E4F1F1; }
+.profil-banner .tombol--utama { background: #FFFFFF; color: var(--teal); border-color: #FFFFFF; }
+.profil-banner .tombol--utama:hover { background: #F3F6EE; border-color: #F3F6EE; }
+
+.profil-kartu {
+  padding: 28px;
+  background: var(--permukaan);
+  border: var(--garis-tipis) solid var(--garis);
+  border-radius: var(--radius-kartu);
+  box-shadow: var(--bayangan);
+}
+.profil-kartu__judul { font-size: var(--teks-18); font-weight: var(--berat-judul); color: var(--hijau-900); }
+.profil-kartu__teks { margin-top: var(--j-2); font-size: var(--teks-15); color: var(--teks); }
+.profil-kartu__form { margin-top: var(--j-4); display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.profil-kartu__form .kolom,
+.profil-kartu__form .form-akun__grid { width: 100%; }
+
+.profil-kartu--bahaya { border-color: rgba(184, 74, 28, 0.45); background: rgba(184, 74, 28, 0.04); }
+.profil-kartu--bahaya .profil-kartu__judul { color: var(--aksen); }
+
+.profil-hapus { margin-top: var(--j-4); }
+.profil-hapus > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--j-2);
+}
+.profil-hapus > summary::-webkit-details-marker { display: none; }
+.profil-hapus__form {
+  margin-top: var(--j-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--j-3);
+  align-items: flex-start;
+  max-width: 380px;
+}
+
+.tombol--bahaya-garis { background: transparent; color: var(--aksen); border-color: var(--aksen); }
+.tombol--bahaya-garis:hover { background: rgba(184, 74, 28, 0.08); }
+
+/* Nama member di navigasi menjadi tautan ke Profil */
+.menu__profil {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--j-2);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-chip);
+}
+.menu__profil:hover { text-decoration: underline; }
+.menu__profil--aktif { text-decoration: underline; }
+
+@media (min-width: 640px) {
+  .profil-banner__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profil-banner__grid .kolom--di-banner:first-child { grid-column: 1 / -1; }
+}
+
 .kolom {
   display: flex;
   flex-direction: column;

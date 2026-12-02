@@ -1167,3 +1167,109 @@ def test_url_dasar_tidak_sah_diabaikan(app, client, kotak_surat):
     keluar_sesi(client)
     client.post("/lupa-sandi", data={"email": "siti@contoh.test"})
     assert "http://localhost/reset/" in kotak_surat[0]["isi"]
+
+
+# ---------------------------------------------------------------------------
+# Profil & Pengaturan member (bagian 9.1.4)
+# ---------------------------------------------------------------------------
+
+def test_profil_butuh_login(client):
+    resp = client.get("/profil")
+    assert resp.status_code == 302
+    assert resp.headers["Location"].endswith("/masuk")
+
+
+def test_profil_menampilkan_data_akun(client):
+    daftar(client)
+    teks = client.get("/profil").get_data(as_text=True)
+    assert "Profil &amp; Pengaturan" in teks
+    assert "siti_01" in teks
+    assert "siti@contoh.test" in teks
+    assert "6281234567890" in teks
+
+
+def test_profil_ubah_data_berhasil(client, sql):
+    daftar(client)
+    resp = client.post("/profil", data={
+        "email": "Siti.Baru@Contoh.test", "no_telp": "0812-1111-2222",
+        "nama_tampilan": "Siti B"})
+    assert resp.status_code == 302
+    akun = sql("SELECT email, no_telp, nama_tampilan, username FROM pengguna")[0]
+    assert akun["email"] == "siti.baru@contoh.test"   # disimpan huruf kecil
+    assert akun["no_telp"] == "6281211112222"          # dinormalisasi (08… → 62…)
+    assert akun["nama_tampilan"] == "Siti B"
+    assert akun["username"] == "siti_01"              # username tidak berubah
+
+
+def test_profil_email_duplikat_ditolak(client, sql):
+    daftar(client)                                    # siti_01
+    keluar_sesi(client)
+    daftar(client, username="andi_02", email="andi@contoh.test")  # login sebagai andi
+    resp = client.post("/profil", data={
+        "email": "siti@contoh.test", "no_telp": "081234567890",
+        "nama_tampilan": "Andi"})
+    assert resp.status_code == 400
+    assert "Email sudah terdaftar." in resp.get_data(as_text=True)
+    # Email andi tidak berubah.
+    assert sql("SELECT email FROM pengguna WHERE username = 'andi_02'")[0]["email"] == \
+        "andi@contoh.test"
+
+
+def test_profil_email_tidak_valid_ditolak(client, sql):
+    daftar(client)
+    resp = client.post("/profil", data={
+        "email": "bukan-email", "no_telp": "081234567890", "nama_tampilan": ""})
+    assert resp.status_code == 400
+    assert "Format email tidak valid" in resp.get_data(as_text=True)
+    assert sql("SELECT email FROM pengguna")[0]["email"] == "siti@contoh.test"
+
+
+def test_ganti_sandi_berhasil(client):
+    daftar(client)
+    resp = client.post("/profil/sandi", data={
+        "sandi_lama": "rahasia123", "password": "sandiBaru9", "konfirmasi": "sandiBaru9"})
+    assert resp.status_code == 302
+    keluar_sesi(client)
+    assert masuk(client, "siti_01", "rahasia123").status_code == 401   # sandi lama gagal
+    assert masuk(client, "siti_01", "sandiBaru9").status_code == 302    # sandi baru berhasil
+
+
+def test_ganti_sandi_lama_salah_ditolak(client):
+    daftar(client)
+    resp = client.post("/profil/sandi", data={
+        "sandi_lama": "salahBanget", "password": "sandiBaru9", "konfirmasi": "sandiBaru9"})
+    assert resp.status_code == 302
+    keluar_sesi(client)
+    assert masuk(client, "siti_01", "rahasia123").status_code == 302    # sandi tetap lama
+
+
+def test_ganti_sandi_baru_terlalu_pendek_ditolak(client):
+    daftar(client)
+    client.post("/profil/sandi", data={
+        "sandi_lama": "rahasia123", "password": "pendek", "konfirmasi": "pendek"})
+    keluar_sesi(client)
+    assert masuk(client, "siti_01", "rahasia123").status_code == 302    # tidak berubah
+
+
+def test_hapus_akun_sandi_salah_ditolak(client, sql):
+    daftar(client)
+    resp = client.post("/profil/hapus", data={"password": "salah"})
+    assert resp.status_code == 302
+    assert resp.headers["Location"].endswith("/profil")
+    assert jumlah(sql, "pengguna") == 1
+
+
+def test_hapus_akun_berhasil_menghapus_riwayat(client, sql):
+    daftar(client)
+    kirim(client, {"K08": "butuh"})                   # satu konsultasi tersimpan
+    assert jumlah(sql, "konsultasi") == 1
+    resp = client.post("/profil/hapus", data={"password": "rahasia123"})
+    assert resp.status_code == 302
+    assert resp.headers["Location"].endswith("/")
+    # Akun dan seluruh konsultasinya terhapus (ON DELETE CASCADE).
+    assert jumlah(sql, "pengguna") == 0
+    assert jumlah(sql, "konsultasi") == 0
+    assert jumlah(sql, "detail_konsultasi") == 0
+    assert jumlah(sql, "hasil_konsultasi") == 0
+    with client.session_transaction() as s:
+        assert "pengguna_id" not in s

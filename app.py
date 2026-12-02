@@ -138,6 +138,11 @@ def format_tanggal(teks):
     return f"{int(hari)} {NAMA_BULAN[int(bulan) - 1]} {tahun}, {jam}.{menit}"
 
 
+def format_tanggal_singkat(teks):
+    """'2026-11-11 14:03:22' -> '11 November 2026' (tanpa jam)."""
+    return format_tanggal(teks).split(",")[0]
+
+
 # ---------------------------------------------------------------------------
 # Validasi akun member (bagian 9.1.2)
 # ---------------------------------------------------------------------------
@@ -213,6 +218,34 @@ def periksa_pendaftaran(conn, form):
 
     data = {"username": username, "email": email, "no_telp": no_telp,
             "nama_tampilan": nama or None, "password": sandi}
+    return data, galat
+
+
+def periksa_edit_profil(conn, form, id_pengguna):
+    """Memvalidasi perubahan profil member (email, telepon, nama tampilan).
+
+    Username tidak bisa diubah (menjadi identitas masuk). Mengembalikan (data, galat).
+    """
+    galat = {}
+    email = form.get("email", "").strip().lower()
+    telepon = form.get("no_telp", "").strip()
+    nama = form.get("nama_tampilan", "").strip()
+
+    if len(email) > PANJANG_MAKS_EMAIL or not POLA_EMAIL.fullmatch(email):
+        galat["email"] = "Format email tidak valid. Contoh: nama@contoh.com"
+    elif conn.execute("SELECT 1 FROM pengguna WHERE email = ? AND id_pengguna != ?",
+                      (email, id_pengguna)).fetchone():
+        galat["email"] = "Email sudah terdaftar."
+
+    no_telp = normalisasi_telepon(telepon)
+    if no_telp is None:
+        galat["no_telp"] = ("Nomor telepon tidak valid. Tulis dengan awalan 08, +62, atau 62, "
+                            "berisi 10-14 angka.")
+
+    if len(nama) > PANJANG_MAKS_NAMA:
+        galat["nama_tampilan"] = f"Nama tampilan paling banyak {PANJANG_MAKS_NAMA} karakter."
+
+    data = {"email": email, "no_telp": no_telp, "nama_tampilan": nama or None}
     return data, galat
 
 
@@ -762,6 +795,7 @@ def create_app(config=None):
     app.add_template_filter(format_cf, "cf")
     app.add_template_filter(format_persen, "persen")
     app.add_template_filter(format_tanggal, "tanggal")
+    app.add_template_filter(format_tanggal_singkat, "tanggal_singkat")
     app.jinja_env.globals["csrf_token"] = token_csrf
     app.before_request(periksa_csrf)
     app.before_request(muat_identitas)
@@ -978,6 +1012,85 @@ def create_app(config=None):
         session.clear()
         flash("Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.", "berhasil")
         return redirect(url_for("masuk"))
+
+    # ---------------- Profil & Pengaturan member (bagian 9.1.2) ----------------
+
+    def _baca_profil(conn):
+        """Data akun member yang sedang masuk untuk halaman profil."""
+        return conn.execute(
+            "SELECT username, email, no_telp, nama_tampilan, dibuat FROM pengguna "
+            "WHERE id_pengguna = ?", (g.member["id_pengguna"],)).fetchone()
+
+    @app.get("/profil")
+    @member_required
+    def profil():
+        return render_template("profil.html", akun=_baca_profil(db.get_db()),
+                               isian={}, galat={})
+
+    @app.post("/profil")
+    @member_required
+    def simpan_profil():
+        conn = db.get_db()
+        data, galat = periksa_edit_profil(conn, request.form, g.member["id_pengguna"])
+        if not galat:
+            try:
+                with conn:
+                    conn.execute(
+                        "UPDATE pengguna SET email = ?, no_telp = ?, nama_tampilan = ? "
+                        "WHERE id_pengguna = ?",
+                        (data["email"], data["no_telp"], data["nama_tampilan"],
+                         g.member["id_pengguna"]))
+            except sqlite3.IntegrityError:
+                # Email terpakai di antara pemeriksaan dan penyimpanan.
+                galat["email"] = "Email sudah terdaftar."
+            else:
+                flash("Profil berhasil diperbarui.", "berhasil")
+                return redirect(url_for("profil"))
+        isian = {k: request.form.get(k, "") for k in ("email", "no_telp", "nama_tampilan")}
+        return render_template("profil.html", akun=_baca_profil(conn),
+                               isian=isian, galat=galat), 400
+
+    @app.post("/profil/sandi")
+    @member_required
+    def ganti_sandi():
+        conn = db.get_db()
+        hash_lama = conn.execute(
+            "SELECT password_hash FROM pengguna WHERE id_pengguna = ?",
+            (g.member["id_pengguna"],)).fetchone()["password_hash"]
+        if not check_password_hash(hash_lama, request.form.get("sandi_lama", "")):
+            flash("Kata sandi saat ini salah.", "galat")
+            return redirect(url_for("profil"))
+        pesan = periksa_sandi(request.form.get("password", ""),
+                              request.form.get("konfirmasi", ""))
+        if pesan:
+            flash(pesan, "galat")
+            return redirect(url_for("profil"))
+        with conn:
+            conn.execute("UPDATE pengguna SET password_hash = ? WHERE id_pengguna = ?",
+                         (generate_password_hash(request.form["password"]),
+                          g.member["id_pengguna"]))
+        flash("Kata sandi berhasil diubah.", "berhasil")
+        return redirect(url_for("profil"))
+
+    @app.post("/profil/hapus")
+    @member_required
+    def hapus_akun():
+        conn = db.get_db()
+        hash_akun = conn.execute(
+            "SELECT password_hash FROM pengguna WHERE id_pengguna = ?",
+            (g.member["id_pengguna"],)).fetchone()["password_hash"]
+        if not check_password_hash(hash_akun, request.form.get("password", "")):
+            flash("Kata sandi salah. Akun tidak dihapus.", "galat")
+            return redirect(url_for("profil"))
+        # Penghapusan pengguna meng-cascade ke konsultasi dan seluruh rinciannya
+        # (ON DELETE CASCADE), sehingga tidak ada data kesehatan yang tertinggal.
+        with conn:
+            conn.execute("DELETE FROM pengguna WHERE id_pengguna = ?",
+                         (g.member["id_pengguna"],))
+        session.clear()
+        flash("Akun Anda beserta seluruh riwayat konsultasi telah dihapus permanen.",
+              "berhasil")
+        return redirect(url_for("beranda"))
 
     @app.post("/keluar")
     @member_required

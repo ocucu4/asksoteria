@@ -444,8 +444,12 @@ Khusus member (wajib login member; tanpa login diarahkan ke `/masuk`):
 | `/keluar` | POST | Keluar dari akun member |
 | `/riwayat` | GET | Daftar konsultasi **milik akun itu sendiri** (terbaru di atas): tanggal, kebutuhan yang dipilih, produk teratas |
 | `/riwayat/<id>` | GET | Detail satu konsultasi: pilihan, hasil, dan perhitungan, ditampilkan dari data tersimpan (`rincian`) apa adanya tanpa menghitung ulang. **Hanya boleh dibuka oleh pemiliknya.** Konsultasi milik akun lain atau milik tamu → halaman "Tidak ditemukan" (404). |
+| `/profil` | GET | Halaman Profil & Pengaturan: data akun (username, email, telepon, nama tampilan, tanggal bergabung), form ubah kata sandi, dan hapus akun. |
+| `/profil` | POST | Simpan perubahan email, nomor telepon, dan nama tampilan (validasi sama seperti pendaftaran; username tidak bisa diubah). |
+| `/profil/sandi` | POST | Ubah kata sandi: wajib memasukkan kata sandi saat ini yang benar, lalu kata sandi baru + konfirmasi (minimal 8 karakter). Sesi tetap masuk. |
+| `/profil/hapus` | POST | Hapus akun permanen: wajib konfirmasi kata sandi; menghapus pengguna beserta seluruh konsultasinya (ON DELETE CASCADE), lalu keluar. |
 
-Navigasi: tamu melihat "Daftar" dan "Masuk" serta sisa percobaan; member melihat nama tampilan (atau username), "Riwayat Saya", dan "Keluar". Di halaman hasil, tamu melihat ajakan: "Daftar atau masuk agar hasil konsultasi tersimpan di Riwayat Saya dan tanpa batas percobaan."
+Navigasi: tamu melihat "Daftar" dan "Masuk" serta sisa percobaan; member melihat nama tampilan (atau username, tertaut ke halaman Profil), "Riwayat Saya", "Produk", dan "Keluar". Di halaman hasil, tamu melihat ajakan: "Daftar atau masuk agar hasil konsultasi tersimpan di Riwayat Saya dan tanpa batas percobaan."
 
 #### 9.1.1 Aturan tamu (batas 5 percobaan)
 - Batas ditulis sebagai konstanta `BATAS_TAMU = 5`.
@@ -464,6 +468,12 @@ Navigasi: tamu melihat "Daftar" dan "Masuk" serta sisa percobaan; member melihat
 - **Nama tampilan:** opsional.
 - **Persetujuan:** kotak centang wajib: "Saya setuju email dan nomor telepon saya digunakan untuk pemulihan akun dan untuk dihubungi oleh Rumah Sehat Soteria, tidak dibagikan ke pihak lain, dan saya memahami bahwa rekomendasi ini bukan nasihat medis." Tanpa centang, pendaftaran ditolak. Waktu persetujuan disimpan di `setuju_pada`.
 - Verifikasi email saat pendaftaran tidak dibuat (di luar lingkup). Akibatnya, email yang salah ketik membuat akun itu tidak bisa direset.
+
+#### 9.1.4 Profil & Pengaturan member
+- `/profil` hanya untuk member yang sudah masuk. Menampilkan nama tampilan, username (tidak bisa diubah, menjadi identitas masuk), email, nomor telepon, dan tanggal bergabung.
+- **Ubah data:** email, nomor telepon, dan nama tampilan divalidasi dengan aturan yang sama seperti pendaftaran (9.1.2); email baru harus tetap unik (tidak bentrok dengan akun lain).
+- **Ubah kata sandi:** memerlukan kata sandi saat ini yang benar; kata sandi baru mengikuti aturan 9.1.2 (minimal 8 karakter, sama dengan konfirmasi). Sesi tetap masuk setelah berhasil.
+- **Hapus akun:** memerlukan konfirmasi kata sandi. Menghapus akun dan seluruh riwayat konsultasinya secara permanen (memenuhi bagian 1 butir 6d: data kesehatan tidak tertinggal), lalu sesi dibersihkan dan pengguna diarahkan ke beranda.
 
 #### 9.1.3 Alur lupa kata sandi
 1. Pengguna membuka `/lupa-sandi` dan mengisi email.
