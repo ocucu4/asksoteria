@@ -101,6 +101,15 @@ PRODUK = [
     },
 ]
 
+# Foto produk (berkas di static/img). Produk tanpa entri memakai monogram.
+FOTO = {
+    "P01": "f1.png",         # Formula 1 (Shake)
+    "P02": "teh.png",        # Teh Thermo (Herbal Tea Concentrate)
+    "P03": "aloe.png",       # Herbal Aloe Concentrate
+    "P06": "collagen.png",   # Collagen Plus Powder
+    "P07": "pp.png",         # Personalized Protein Powder
+}
+
 # Pemetaan penilaian pemilik ke CF pakar (bagian 4.2).
 CF_COCOK_SEKALI = 0.8
 CF_COCOK = 0.6
@@ -109,7 +118,7 @@ CF_KADANG_COCOK = 0.4
 # (kode_kebutuhan, kode_produk, cf_pakar) — bagian 6.2
 # Diperbarui berdasarkan form verifikasi pemilik (Vonny) pada 13 November 2026.
 # Semua dinilai "Cocok sekali" oleh pemilik kecuali PPP (P07) yang CF-nya 0.6
-# karena bersifat tambahan (keputusan bersama J dan Claude).
+# karena bersifat tambahan (keputusan bersama pemilik dan pengembang).
 ATURAN = [
     # K01 — Menurunkan berat badan
     ("K01", "P01", CF_COCOK_SEKALI),

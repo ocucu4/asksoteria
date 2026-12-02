@@ -77,6 +77,8 @@ def isi_data_awal(conn):
             "VALUES (:kode, :nama_produk, :bentuk, :deskripsi, :jenis)",
             seed_data.PRODUK,
         )
+        for kode_p, foto in seed_data.FOTO.items():
+            conn.execute("UPDATE produk SET foto = ? WHERE kode = ?", (foto, kode_p))
         for kode_k, kode_p, cf_pakar in seed_data.ATURAN:
             conn.execute(
                 "INSERT OR IGNORE INTO aturan (id_kebutuhan, id_produk, cf_pakar) "

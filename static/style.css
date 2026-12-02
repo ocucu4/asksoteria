@@ -7,29 +7,35 @@
    ========================================================================== */
 
 :root {
-  /* ---- Warna (11.2) ---- */
-  --latar: #F6F8F5;
-  --permukaan: #FFFFFF;
-  --teks: #1B2621;
-  --teks-redup: #56635B;
-  --garis: #DCE3DD;
-  --hijau-900: #12372A;
-  --hijau-700: #1F5A43;
-  --hijau-100: #E3EEE7;
-  --aksen: #A87A2B;               /* hiasan tipis saja, bukan untuk teks kecil */
-  --teks-pada-hijau: #FFFFFF;
+  /* ---- Warna — SayBriefly (dari Figma Variables, mode Light) ---- */
+  --latar: #FCFAF5;              /* bg/page — krem */
+  --permukaan: #FFFFFF;          /* bg/surface */
+  --permukaan-redup: #F0EEE4;    /* bg/subtle */
+  --teks: #2D4A1A;               /* text/body */
+  --teks-redup: #616157;         /* text/muted */
+  --garis: #E2DDD0;              /* border/default */
+  --garis-tegas: #CFC8B8;        /* border/strong */
+  --hijau-900: #1A3300;          /* brand/primary — ink/judul */
+  --hijau-700: #244010;          /* brand/primary-hover */
+  --hijau-100: #E7F2DD;          /* permukaan hijau muda */
+  --lime: #D5F5C2;               /* brand/lime */
+  --mint: #A8E5E5;               /* brand/mint */
+  --teal: #2C7A7A;               /* state/info — banner profil */
+  --kuning: #FFE95C;             /* brand/yellow */
+  --aksen: #B84A1C;              /* accent/burnt */
+  --teks-pada-hijau: #FFFFFF;    /* text/on-brand */
 
-  --sangat-sesuai: #1F5A43;
-  --sangat-sesuai-latar: #E3EEE7;
-  --sesuai: #6B4E0E;
-  --sesuai-latar: #F6ECD0;
-  --kurang-sesuai: #4A5650;
-  --kurang-sesuai-latar: #ECEFEC;
-  --galat: #8F2D22;
+  --sangat-sesuai: #1A3300;         /* ink di atas lime */
+  --sangat-sesuai-latar: #D5F5C2;   /* lime */
+  --sesuai: #2D4A1A;
+  --sesuai-latar: #E7F2DD;
+  --kurang-sesuai: #8A6D16;
+  --kurang-sesuai-latar: #FFF4CC;
+  --galat: #B84A1C;
   --galat-latar: #FBE9E6;
-  --peringatan: #5C4710;
-  --peringatan-latar: #FBF4E4;
-  --peringatan-garis: #E5D3A5;
+  --peringatan: #8A6D16;
+  --peringatan-latar: #FFF7D6;
+  --peringatan-garis: #F0E0A0;
 
   --bayangan: 0 1px 2px rgba(18, 55, 42, .06), 0 8px 24px rgba(18, 55, 42, .06);
   --tirai-nav: rgba(246, 248, 245, .92);
@@ -37,9 +43,9 @@
   --kabur-nav: saturate(1.2) blur(8px);
 
   /* ---- Tipografi (11.2) ---- */
-  --font-judul: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-judul: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-isi: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --berat-judul: 600;
+  --berat-judul: 700;
   --berat-tebal: 600;
   --berat-sedang: 500;
   --berat-normal: 400;
@@ -68,7 +74,7 @@
   --j-8: 72px;
 
   /* ---- Bentuk ---- */
-  --radius-kartu: 12px;
+  --radius-kartu: 14px;
   --radius-tombol: 10px;
   --radius-chip: 999px;
   --garis-tipis: 1px;
