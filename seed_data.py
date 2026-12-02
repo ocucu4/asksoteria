@@ -103,11 +103,17 @@ PRODUK = [
 
 # Foto produk (berkas di static/img). Produk tanpa entri memakai monogram.
 FOTO = {
-    "P01": "f1.png",         # Formula 1 (Shake)
-    "P02": "teh.png",        # Teh Thermo (Herbal Tea Concentrate)
-    "P03": "aloe.png",       # Herbal Aloe Concentrate
-    "P06": "collagen.png",   # Collagen Plus Powder
-    "P07": "pp.png",         # Personalized Protein Powder
+    "P01": "f1.png",               # Formula 1 (Shake)
+    "P02": "teh.png",              # Teh Thermo (Herbal Tea Concentrate)
+    "P03": "aloe.png",             # Herbal Aloe Concentrate
+    "P04": "nrg.png",              # Teh Energi (N.R.G. Tea)
+    "P05": "fiber.png",            # Mixed Fiber
+    "P06": "collagen.png",         # Collagen Plus Powder
+    "P07": "pp.png",               # Personalized Protein Powder
+    "P08": "herbalifeline.png",    # Herbalifeline
+    "P09": "pdm.png",              # Protein (Protein Drink Mix)
+    "P10": "niteworks.png",        # Niteworks
+    "P11": "rspro.png",            # RS Pro (Rebuild Strength)
 }
 
 # Pemetaan penilaian pemilik ke CF pakar (bagian 4.2).
