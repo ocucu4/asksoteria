@@ -1,8 +1,7 @@
 # SPEC — Ask Soteria (versi 8)
 Sistem Pakar Rekomendasi Produk Nutrisi (Certainty Factor) · Python + Flask + SQLite
 
-> **Cara pakai dengan Claude Code:** taruh file ini di root folder proyek, lalu minta:
-> *"Baca SPEC_Ask_Soteria.md. Kerjakan bertahap sesuai bagian 14 (urutan kerja). Setelah tiap tahap, jalankan tes dan tunjukkan hasilnya sebelum lanjut. Jangan menambah klaim produk di luar yang tertulis di spec ini."*
+> **Cara pakai:** taruh file ini di root folder proyek, lalu kerjakan bertahap sesuai bagian 14 (urutan kerja). Setelah tiap tahap, jalankan tes dan tunjukkan hasilnya sebelum lanjut. Jangan menambah klaim produk di luar yang tertulis di spec ini.
 
 **Perubahan dari versi 1:** framework diputuskan Flask biasa (Jinja2, tanpa React); halaman admin dengan login dan riwayat konsultasi menjadi wajib (mengikuti slide Pertemuan 14); rencana pengujian ditambahkan.
 **Perubahan di versi 3:** ditambah akun member dan riwayat pribadi.
@@ -708,7 +707,7 @@ Kuesioner **SUS** (10 pernyataan, skala 1–5) ke beberapa orang, termasuk Ibu a
 
 ---
 
-## 14. Urutan kerja yang disarankan untuk Claude Code
+## 14. Urutan kerja yang disarankan untuk pengembang
 
 1. **Kerangka:** struktur folder, `requirements.txt`, `app.py` minimal, `base.html`, halaman `/`.
 2. **Database:** `schema.sql`, `seed_data.py`, `db.py` (`init_db()` idempoten, `PRAGMA foreign_keys = ON`). Cek data lewat skrip kecil.
@@ -729,7 +728,7 @@ Kuesioner **SUS** (10 pernyataan, skala 1–5) ke beberapa orang, termasuk Ibu a
 
 Kerjakan satu tahap per giliran dan laporkan hasil tesnya.
 
-> Yang **bukan** tugas Claude Code: manual book PDF, laporan, slide dan video demo, serta berkas HKI (bagian 16.4–16.6). Itu dikerjakan terpisah setelah aplikasi berjalan.
+> Yang **bukan** tugas pengembang aplikasi: manual book PDF, laporan, slide dan video demo, serta berkas HKI (bagian 16.4–16.6). Itu dikerjakan terpisah setelah aplikasi berjalan.
 
 ---
 
@@ -760,9 +759,9 @@ Kerjakan satu tahap per giliran dan laporkan hasil tesnya.
 
 | Luaran | Isi | Dikerjakan oleh |
 |---|---|---|
-| Aplikasi v1.0.0 | Kode sumber (zip atau tautan Git) dan file SQL | Claude Code |
-| Laporan pengujian | Unit test, black-box, akurasi terhadap pakar, skor SUS, kompatibilitas, log bug | Claude Code (tes otomatis), sisanya manual |
-| Dokumentasi teknis | README, ERD, kamus data, CHANGELOG, komentar kode | Claude Code dan bagian 7 |
+| Aplikasi v1.0.0 | Kode sumber (zip atau tautan Git) dan file SQL | Pengembang |
+| Laporan pengujian | Unit test, black-box, akurasi terhadap pakar, skor SUS, kompatibilitas, log bug | Pengembang (tes otomatis), sisanya manual |
+| Dokumentasi teknis | README, ERD, kamus data, CHANGELOG, komentar kode | Pengembang dan bagian 7 |
 | Manual book | PDF panduan pengguna dan admin (10–20 halaman) | Terpisah (16.4) |
 | Demo | Slide dan video demo cadangan | Terpisah (16.5) |
 | Berkas HKI (wajib) | Surat pernyataan, PDF contoh ciptaan, isian permohonan | Terpisah (16.6) |
