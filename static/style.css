@@ -1921,6 +1921,7 @@ body.badan-admin {
   color: var(--hijau-900);
   font-variant-numeric: tabular-nums;
 }
+.ringkasan-admin__ket { white-space: nowrap; }
 
 .dash-bawah {
   display: grid;
