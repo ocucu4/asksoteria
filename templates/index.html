@@ -24,7 +24,7 @@
         <a class="tombol tombol--utama" href="{{ url_for('daftar') }}">Daftar</a>
         <a class="tombol tombol--sekunder" href="{{ url_for('masuk') }}">Masuk</a>
         {% if tamu %}
-          <a class="tautan-tombol" href="{{ url_for('konsultasi') }}">Lanjut sebagai Tamu (sisa {{ sisa_tamu }} dari {{ batas_tamu }})</a>
+          <a class="tautan-tombol" href="{{ url_for('konsultasi') }}">Mau coba?</a>
         {% else %}
           <form method="post" action="{{ url_for('tamu') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

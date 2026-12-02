@@ -496,6 +496,18 @@ main.wadah {
 .menu-hp__panel .menu__daftar { flex-direction: column; align-items: stretch; gap: 2px; }
 .menu-hp__panel .menu__daftar a,
 .menu-hp__panel .menu__daftar .tautan-tombol { width: 100%; justify-content: flex-start; }
+/* Di panel mobile, Daftar jadi link biasa; yang di-highlight adalah halaman aktif. */
+.menu-hp__panel .menu__cta {
+  background: none;
+  color: var(--teks);
+  font-weight: var(--berat-sedang);
+}
+.menu-hp__panel .menu__cta:hover { background: var(--permukaan-redup); color: var(--hijau-900); }
+.menu-hp__panel .menu__daftar a[aria-current="page"] {
+  background: var(--hijau-900);
+  color: var(--teks-pada-hijau);
+  font-weight: var(--berat-tebal);
+}
 .menu-hp__panel .menu__sapaan,
 .menu-hp__panel .menu__sisa { padding: var(--j-2) var(--j-3); align-self: flex-start; }
 .menu-hp__panel .menu__sisa { margin: var(--j-1) var(--j-3); }

@@ -27,7 +27,6 @@
         </form>
       </li>
     {% elif tamu %}
-      <li class="menu__sisa">Tamu · sisa {{ sisa_tamu }} dari {{ batas_tamu }}</li>
       {{ tautan_menu('konsultasi', 'Konsultasi') }}
       {{ tautan_menu('produk', 'Produk') }}
       <li><a class="menu__cta"{% if request.endpoint == 'daftar' %} aria-current="page"{% endif %} href="{{ url_for('daftar') }}">Daftar</a></li>

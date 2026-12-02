@@ -779,8 +779,8 @@ def test_skenario_21_lima_konsultasi_berhasil(client, sql):
         assert resp.status_code == 200, ke
     assert jumlah(sql, "konsultasi") == 5
     assert sql("SELECT jumlah_coba FROM tamu")[0][0] == 5
-    teks = client.get("/hasil/5").get_data(as_text=True)
-    assert "sisa 0 dari 5" in teks
+    teks = client.get("/konsultasi").get_data(as_text=True)
+    assert "Batas percobaan tamu sudah habis" in teks
 
 
 def test_skenario_22_konsultasi_keenam_ditolak(client, sql):
@@ -853,7 +853,7 @@ def test_navigasi_sesuai_peran(client, jadi_member):
     assert "Coba sebagai Tamu (5 kali)" in teks and "Riwayat Saya" not in teks
     mulai_tamu(client)
     teks = client.get("/").get_data(as_text=True)
-    assert "Tamu · sisa 5 dari 5" in teks and "Riwayat Saya" not in teks
+    assert "Mau coba?" in teks and "Riwayat Saya" not in teks
     jadi_member("rina")
     teks = client.get("/").get_data(as_text=True)
     assert "Halo, rina" in teks and "Riwayat Saya" in teks and "Keluar" in teks
