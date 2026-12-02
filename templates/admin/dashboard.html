@@ -1,19 +1,124 @@
 {% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
 {% block judul %}Admin{% endblock %}
-{% block isi %}
+{% block judul_admin %}Dashboard{% endblock %}
+{% block isi_admin %}
 <section class="admin">
-  <header class="halaman-kepala">
-    <h1>Halaman admin</h1>
-    <p>Kelola produk, tujuan, dan aturan rekomendasi tanpa mengubah kode.</p>
-  </header>
   {% include "admin/_tab.html" %}
 
-  <ul class="ringkasan-admin">
-    <li class="ringkasan-admin__item"><span class="ringkasan-admin__angka">{{ jumlah.produk }}</span> produk</li>
-    <li class="ringkasan-admin__item"><span class="ringkasan-admin__angka">{{ jumlah.kebutuhan }}</span> tujuan (kebutuhan)</li>
-    <li class="ringkasan-admin__item"><span class="ringkasan-admin__angka">{{ jumlah.aturan }}</span> aturan</li>
-    <li class="ringkasan-admin__item"><span class="ringkasan-admin__angka">{{ jumlah.konsultasi }}</span> konsultasi</li>
-    <li class="ringkasan-admin__item"><span class="ringkasan-admin__angka">{{ jumlah.member }}</span> member</li>
-  </ul>
+  <div class="dash-atas">
+    <div class="dash-seksi">
+      <h2 class="dash-seksi__judul">Konsultasi</h2>
+      <div class="dash-grafik-kartu">
+        <div>
+          <p class="dash-grafik__angka">{{ jumlah.konsultasi }}</p>
+          <p class="dash-grafik__sub">Total konsultasi tersimpan</p>
+        </div>
+        <svg class="dash-grafik__svg" viewBox="0 0 512 120" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="grafik-isi" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#87C968" stop-opacity="0.55"/>
+              <stop offset="100%" stop-color="#87C968" stop-opacity="0.12"/>
+            </linearGradient>
+          </defs>
+          <path d="M0,78 L58,72 L116,76 L174,64 L232,70 L290,56 L348,66 L392,28 L452,38 L512,24 L512,120 L0,120 Z" fill="url(#grafik-isi)"/>
+          <path d="M0,78 L58,72 L116,76 L174,64 L232,70 L290,56 L348,66 L392,28 L452,38 L512,24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="392" cy="28" r="5" fill="currentColor"/>
+        </svg>
+        <div class="dash-grafik__pil" aria-hidden="true">
+          <span class="dash-grafik__chip dash-grafik__chip--aktif">Semua</span>
+          <span class="dash-grafik__chip">{{ jumlah.member }} member</span>
+          <span class="dash-grafik__chip">{{ jumlah.aturan }} aturan</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="dash-seksi">
+      <h2 class="dash-seksi__judul">Ringkasan cepat</h2>
+      <ul class="ringkasan-admin">
+        <li>
+          <a class="ringkasan-admin__item ringkasan-admin__item--1" href="{{ url_for('admin_produk') }}">
+            <span class="ringkasan-admin__ikon" aria-hidden="true">{{ ikon('kotak', 'ikon--kecil') }}</span>
+            <span><span class="ringkasan-admin__angka">{{ jumlah.produk }}</span> produk</span>
+          </a>
+        </li>
+        <li>
+          <a class="ringkasan-admin__item ringkasan-admin__item--2" href="{{ url_for('admin_kebutuhan') }}">
+            <span class="ringkasan-admin__ikon" aria-hidden="true">{{ ikon('target', 'ikon--kecil') }}</span>
+            <span><span class="ringkasan-admin__angka">{{ jumlah.kebutuhan }}</span> tujuan (kebutuhan)</span>
+          </a>
+        </li>
+        <li>
+          <a class="ringkasan-admin__item ringkasan-admin__item--3" href="{{ url_for('admin_aturan') }}">
+            <span class="ringkasan-admin__ikon" aria-hidden="true">{{ ikon('atur', 'ikon--kecil') }}</span>
+            <span><span class="ringkasan-admin__angka">{{ jumlah.aturan }}</span> aturan</span>
+          </a>
+        </li>
+        <li>
+          <a class="ringkasan-admin__item ringkasan-admin__item--4" href="{{ url_for('admin_riwayat') }}">
+            <span class="ringkasan-admin__ikon" aria-hidden="true">{{ ikon('riwayat', 'ikon--kecil') }}</span>
+            <span><span class="ringkasan-admin__angka">{{ jumlah.konsultasi }}</span> konsultasi</span>
+          </a>
+        </li>
+        <li>
+          <a class="ringkasan-admin__item ringkasan-admin__item--5" href="{{ url_for('admin_member') }}">
+            <span class="ringkasan-admin__ikon" aria-hidden="true">{{ ikon('pengguna', 'ikon--kecil') }}</span>
+            <span><span class="ringkasan-admin__angka">{{ jumlah.member }}</span> member</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="dash-bawah">
+    <div class="dash-seksi">
+      <h2 class="dash-seksi__judul">Pintasan pengelolaan</h2>
+      <div class="tabel-gulir">
+        <table class="tabel tabel--admin">
+          <thead>
+            <tr>
+              <th scope="col">Bagian</th>
+              <th scope="col">Fungsi</th>
+              <th scope="col" class="angka">Jumlah</th>
+              <th scope="col"><span class="sr-only">Aksi</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="tabel--admin__nama">Katalog produk</td>
+              <td>Tambah atau ubah daftar produk nutrisi</td>
+              <td class="angka">{{ jumlah.produk }}</td>
+              <td><a class="tombol tombol--halus tombol--kecil" href="{{ url_for('admin_produk') }}">Buka</a></td>
+            </tr>
+            <tr>
+              <td class="tabel--admin__nama">Daftar tujuan</td>
+              <td>Atur tujuan hidup sehat pada form konsultasi</td>
+              <td class="angka">{{ jumlah.kebutuhan }}</td>
+              <td><a class="tombol tombol--halus tombol--kecil" href="{{ url_for('admin_kebutuhan') }}">Buka</a></td>
+            </tr>
+            <tr>
+              <td class="tabel--admin__nama">Basis aturan CF</td>
+              <td>Hubungkan tujuan dengan produk dan nilai pakar</td>
+              <td class="angka">{{ jumlah.aturan }}</td>
+              <td><a class="tombol tombol--halus tombol--kecil" href="{{ url_for('admin_aturan') }}">Buka</a></td>
+            </tr>
+            <tr>
+              <td class="tabel--admin__nama">Riwayat konsultasi</td>
+              <td>Pantau hasil rekomendasi tamu dan member</td>
+              <td class="angka">{{ jumlah.konsultasi }}</td>
+              <td><a class="tombol tombol--halus tombol--kecil" href="{{ url_for('admin_riwayat') }}">Buka</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <aside class="dash-cta" aria-label="Basis pengetahuan">
+      <span class="dash-cta__lencana">ADMIN</span>
+      <h2 class="dash-cta__judul">Perbarui basis pengetahuan</h2>
+      <p class="dash-cta__teks">Sesuaikan produk, tujuan, dan aturan agar rekomendasi makin akurat.</p>
+      <a class="dash-cta__tombol" href="{{ url_for('admin_aturan') }}">Kelola aturan</a>
+    </aside>
+  </div>
 </section>
 {% endblock %}

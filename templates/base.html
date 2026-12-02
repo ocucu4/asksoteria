@@ -16,10 +16,10 @@
         </form>
       </li>
     {% elif member %}
-      <li class="menu__sapaan">Halo, {{ member.nama_tampilan or member.username }}</li>
+      <li class="menu__sapaan"><span class="avatar-huruf" aria-hidden="true">{{ (member.nama_tampilan or member.username)[:1]|upper }}</span><span>Halo, {{ member.nama_tampilan or member.username }}</span></li>
       {{ tautan_menu('konsultasi', 'Konsultasi') }}
-      {{ tautan_menu('produk', 'Produk') }}
       {{ tautan_menu('riwayat', 'Riwayat Saya') }}
+      {{ tautan_menu('produk', 'Produk') }}
       <li>
         <form method="post" action="{{ url_for('keluar') }}" class="menu__keluar">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -30,14 +30,33 @@
       <li class="menu__sisa">Tamu · sisa {{ sisa_tamu }} dari {{ batas_tamu }}</li>
       {{ tautan_menu('konsultasi', 'Konsultasi') }}
       {{ tautan_menu('produk', 'Produk') }}
-      {{ tautan_menu('daftar', 'Daftar') }}
+      <li><a class="menu__cta"{% if request.endpoint == 'daftar' %} aria-current="page"{% endif %} href="{{ url_for('daftar') }}">Daftar</a></li>
       {{ tautan_menu('masuk', 'Masuk') }}
     {% else %}
+      {{ tautan_menu('tentang', 'Tentang') }}
       {{ tautan_menu('masuk', 'Masuk') }}
-      {{ tautan_menu('daftar', 'Daftar') }}
+      <li><a class="menu__cta"{% if request.endpoint == 'daftar' %} aria-current="page"{% endif %} href="{{ url_for('daftar') }}">Daftar</a></li>
     {% endif %}
   </ul>
 {% endmacro %}
+{#- Daftar notifikasi flash gaya SayBriefly. -#}
+{% macro blok_flash() %}
+  {% with pesan = get_flashed_messages(with_categories=true) %}
+    {% if pesan %}
+      <div class="flash-daftar" aria-live="polite">
+        {% for kategori, teks in pesan %}
+          {% set ikon_flash = 'centang-lingkar' if kategori == 'berhasil' else ('seru' if kategori == 'galat' else ('peringatan' if kategori == 'peringatan' else 'info')) %}
+          <div class="flash flash--{{ kategori }}" role="status">
+            <span class="flash__lencana" aria-hidden="true">{{ ikon(ikon_flash, 'ikon--kecil') }}</span>
+            <span class="flash__teks">{{ teks }}</span>
+            <button type="button" class="flash__tutup" data-tutup-flash aria-label="Tutup notifikasi" hidden>{{ ikon('tutup', 'ikon--kecil') }}</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+{% endmacro %}
+{% set adalah_cangkang_admin = admin and request.endpoint and request.endpoint.startswith('admin_') and request.endpoint != 'admin_login' %}
 <!doctype html>
 <html lang="id">
 <head>
@@ -46,47 +65,183 @@
   <title>{% block judul %}Ask Soteria{% endblock %} · Ask Soteria</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% if adalah_cangkang_admin %}
+  <script>
+    try {
+      if (localStorage.getItem("asksoteria_admin_tema") === "gelap") {
+        document.documentElement.setAttribute("data-tema", "gelap");
+      }
+    } catch (e) {}
+  </script>
+  {% endif %}
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
-<body>
+<body class="{% if adalah_cangkang_admin %}badan-admin{% elif member or tamu %}badan-nav-bawah{% endif %}">
   <a class="lewati" href="#konten">Lewati ke konten</a>
-  <header class="nav">
-    <div class="wadah nav__isi">
-      <a class="wordmark" href="{{ url_for('beranda') }}">
-        <span class="wordmark__nama">{{ ikon('daun') }}Ask Soteria</span>
-        <span class="wordmark__sub">oleh Rumah Sehat Soteria</span>
-      </a>
-      <nav class="menu menu--lebar" aria-label="Menu utama">
-        {{ isi_menu() }}
-      </nav>
-      <details class="menu-hp">
-        <summary class="menu-hp__tombol">{{ ikon('menu', 'ikon--menu') }}{{ ikon('tutup', 'ikon--tutup') }}<span>Menu</span></summary>
-        <nav class="menu-hp__panel" aria-label="Menu utama">
+
+  {% if adalah_cangkang_admin %}
+    <div class="admin-cangkang">
+      <aside class="admin-rel" aria-label="Navigasi utama admin">
+        <a class="admin-rel__logo" href="{{ url_for('admin_dashboard') }}" title="Ask Soteria Admin">
+          <img src="{{ url_for('static', filename='img/logo-admin.svg') }}" alt="Ask Soteria" width="48" height="48">
+        </a>
+        <nav class="admin-rel__nav" aria-label="Menu samping admin">
+          {% for endpoint, label, nama_ikon in [
+               ("admin_dashboard", "Dashboard", "grid"),
+               ("admin_produk", "Produk", "kotak"),
+               ("admin_kebutuhan", "Tujuan", "target"),
+               ("admin_aturan", "Aturan", "atur"),
+               ("admin_riwayat", "Riwayat", "riwayat"),
+               ("admin_member", "Member", "pengguna"),
+             ] %}
+            <a class="admin-rel__tautan{% if tab_aktif == endpoint %} admin-rel__tautan--aktif{% endif %}"
+               href="{{ url_for(endpoint) }}"
+               title="{{ label }}"
+               aria-label="{{ label }}"
+               {% if tab_aktif == endpoint %}aria-current="page"{% endif %}>
+              {{ ikon(nama_ikon) }}
+            </a>
+          {% endfor %}
+        </nav>
+        <form method="post" action="{{ url_for('admin_logout') }}" class="admin-rel__keluar">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="admin-rel__tautan" title="Keluar admin" aria-label="Keluar admin">
+            {{ ikon('keluar') }}
+          </button>
+        </form>
+      </aside>
+
+      <div class="admin-lembar">
+        <header class="admin-atas">
+          <div class="admin-atas__judul">
+            <a class="admin-atas__logo-hp" href="{{ url_for('admin_dashboard') }}" aria-label="Dashboard admin">
+              <img src="{{ url_for('static', filename='img/logo-admin.svg') }}" alt="" width="36" height="36">
+            </a>
+            <h1 class="admin-atas__h1">{% block judul_admin %}Admin{% endblock %}</h1>
+          </div>
+          <div class="admin-atas__kanan">
+            <button type="button" class="admin-ikon-bulat" data-ganti-tema aria-label="Ganti tema gelap/terang" title="Ganti tema gelap/terang" hidden>
+              <span class="ikon-tema-gelap">{{ ikon('bulan', 'ikon--kecil') }}</span>
+              <span class="ikon-tema-terang">{{ ikon('matahari', 'ikon--kecil') }}</span>
+            </button>
+            <div class="admin-profil-pil">
+              <span class="admin-profil-pil__titik" aria-hidden="true"></span>
+              <span>Admin: {{ admin.username }}</span>
+            </div>
+            <form method="post" action="{{ url_for('admin_logout') }}" class="admin-atas__keluar-hp">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="admin-ikon-bulat" title="Keluar admin" aria-label="Keluar admin">{{ ikon('keluar', 'ikon--kecil') }}</button>
+            </form>
+          </div>
+        </header>
+
+        <main id="konten" class="admin-konten">
+          {{ blok_flash() }}
+          {% block isi_admin %}{% endblock %}
+        </main>
+      </div>
+    </div>
+
+    <div class="dialog-hapus" id="dialog-hapus" hidden role="dialog" aria-modal="true" aria-labelledby="dialog-hapus-judul">
+      <div class="dialog-hapus__tirai" data-batal-hapus></div>
+      <div class="dialog-hapus__kartu">
+        <span class="dialog-hapus__ikon" aria-hidden="true">{{ ikon('hapus') }}</span>
+        <h2 class="dialog-hapus__judul" id="dialog-hapus-judul">Hapus item ini?</h2>
+        <p class="dialog-hapus__teks" id="dialog-hapus-teks">Tindakan ini tidak bisa dibatalkan.</p>
+        <div class="dialog-hapus__aksi">
+          <button type="button" class="tombol tombol--sekunder" data-batal-hapus>Batal</button>
+          <button type="button" class="tombol tombol--bahaya-isi" data-setuju-hapus>{{ ikon('hapus', 'ikon--kecil') }}Hapus</button>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <header class="nav">
+      <div class="wadah nav__isi">
+        <a class="wordmark" href="{{ url_for('beranda') }}">
+          <img class="wordmark__logo" src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="39" height="39">
+          <span class="wordmark__teks">
+            <span class="wordmark__nama">Ask Soteria</span>
+            <span class="wordmark__sub">oleh Rumah Sehat Soteria</span>
+          </span>
+        </a>
+        <nav class="menu menu--lebar" aria-label="Menu utama">
           {{ isi_menu() }}
         </nav>
-      </details>
-    </div>
-  </header>
+        <details class="menu-hp">
+          <summary class="menu-hp__tombol">{{ ikon('menu', 'ikon--menu') }}{{ ikon('tutup', 'ikon--tutup') }}<span>Menu</span></summary>
+          <nav class="menu-hp__panel" aria-label="Menu utama">
+            {{ isi_menu() }}
+          </nav>
+        </details>
+      </div>
+    </header>
 
-  <main id="konten" class="wadah">
-    {% with pesan = get_flashed_messages(with_categories=true) %}
-      {% if pesan %}
-        <div class="flash-daftar">
-          {% for kategori, teks in pesan %}
-            <p class="flash flash--{{ kategori }}" role="status">{{ ikon('centang' if kategori == 'berhasil' else 'info') }}<span>{{ teks }}</span></p>
-          {% endfor %}
+    <main id="konten" class="wadah">
+      {{ blok_flash() }}
+      {% block isi %}{% endblock %}
+    </main>
+
+    {% if member %}
+      <nav class="nav-bawah" aria-label="Navigasi cepat">
+        <a class="nav-bawah__item{% if request.endpoint == 'beranda' %} nav-bawah__item--aktif{% endif %}" href="{{ url_for('beranda') }}">
+          {{ ikon('grid') }}<span>Beranda</span>
+        </a>
+        <a class="nav-bawah__item{% if request.endpoint == 'produk' %} nav-bawah__item--aktif{% endif %}" href="{{ url_for('produk') }}">
+          {{ ikon('kotak') }}<span>Produk</span>
+        </a>
+        <a class="nav-bawah__item{% if request.endpoint in ('konsultasi', 'hasil', 'lihat_hasil') %} nav-bawah__item--aktif{% endif %}" href="{{ url_for('konsultasi') }}">
+          {{ ikon('target') }}<span>Konsultasi</span>
+        </a>
+        <a class="nav-bawah__item{% if request.endpoint in ('riwayat', 'riwayat_detail') %} nav-bawah__item--aktif{% endif %}" href="{{ url_for('riwayat') }}">
+          {{ ikon('riwayat') }}<span>Riwayat</span>
+        </a>
+      </nav>
+    {% elif tamu %}
+      <nav class="nav-bawah" aria-label="Navigasi cepat">
+        <a class="nav-bawah__item{% if request.endpoint == 'beranda' %} nav-bawah__item--aktif{% endif %}" href="{{ url_for('beranda') }}">
+          {{ ikon('grid') }}<span>Beranda</span>
+        </a>
+        <a class="nav-bawah__item{% if request.endpoint == 'produk' %} nav-bawah__item--aktif{% endif %}" href="{{ url_for('produk') }}">
+          {{ ikon('kotak') }}<span>Produk</span>
+        </a>
+        <a class="nav-bawah__item{% if request.endpoint in ('konsultasi', 'hasil', 'lihat_hasil') %} nav-bawah__item--aktif{% endif %}" href="{{ url_for('konsultasi') }}">
+          {{ ikon('target') }}<span>Konsultasi</span>
+        </a>
+        <a class="nav-bawah__item{% if request.endpoint == 'daftar' %} nav-bawah__item--aktif{% endif %}" href="{{ url_for('daftar') }}">
+          {{ ikon('pengguna') }}<span>Daftar</span>
+        </a>
+      </nav>
+    {% endif %}
+
+    <footer class="kaki">
+      <div class="wadah kaki__isi">
+        <div class="kaki__atas">
+          <a class="kaki__merek" href="{{ url_for('beranda') }}">
+            <img class="kaki__logo" src="{{ url_for('static', filename='img/logo-footer.svg') }}" alt="" width="74" height="70">
+            <span>Ask Soteria</span>
+          </a>
+          {% if member or tamu %}
+            <a class="tombol kaki__cta" href="{{ url_for('konsultasi') }}">Mulai konsultasi</a>
+          {% elif request.endpoint not in ('masuk', 'daftar', 'lupa_sandi', 'reset_sandi', 'admin_login') %}
+            <a class="tombol kaki__cta" href="{{ url_for('daftar') }}">Mulai konsultasi</a>
+          {% endif %}
         </div>
-      {% endif %}
-    {% endwith %}
-    {% block isi %}{% endblock %}
-  </main>
-
-  <footer class="kaki">
-    <div class="wadah kaki__isi">
-      <p><span class="kaki__nama">Ask Soteria</span> <span class="kaki__versi">v{{ versi }}</span></p>
-      <p>{{ peringatan_singkat }}</p>
-      <p><a href="{{ url_for('tentang') }}">Tentang aplikasi</a></p>
-    </div>
-  </footer>
+        <div class="kaki__bawah">
+          <nav class="kaki__tautan" aria-label="Tautan footer">
+            <a href="{{ url_for('beranda') }}">Beranda</a>
+            {% if member or tamu %}
+              <a href="{{ url_for('produk') }}">Produk</a>
+              <a href="{{ url_for('konsultasi') }}">Konsultasi</a>
+              {% if member %}
+                <a href="{{ url_for('riwayat') }}">Riwayat Saya</a>
+              {% endif %}
+            {% endif %}
+            <a href="{{ url_for('tentang') }}">Tentang</a>
+          </nav>
+          <p class="kaki__hak">&copy; 2026 Rumah Sehat Soteria · v{{ versi }}</p>
+        </div>
+      </div>
+    </footer>
+  {% endif %}
 </body>
 </html>

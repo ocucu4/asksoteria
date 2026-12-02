@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 {% from "_ikon.html" import ikon %}
 {% block judul %}Kelola aturan{% endblock %}
-{% block isi %}
+{% block judul_admin %}Aturan{% endblock %}
+{% block isi_admin %}
 <section class="admin">
-  <header class="halaman-kepala">
-    <h1>Kelola aturan</h1>
-    <p>Aturan menghubungkan tujuan pelanggan dengan produk, beserta penilaian Anda seberapa cocok
-      produk itu untuk tujuan tersebut. Perubahan langsung berlaku untuk konsultasi berikutnya.</p>
-  </header>
   {% include "admin/_tab.html" %}
+
+  <div class="admin-bar-aksi">
+    <p class="admin-bar-aksi__sub">Aturan menghubungkan tujuan pelanggan dengan produk beserta penilaian keyakinan pakar. Perubahan langsung berlaku untuk konsultasi berikutnya.</p>
+    <a class="tombol tombol--utama" href="#form-aturan" data-buka-modal="modal-aturan">Tambah aturan</a>
+  </div>
 
   <div class="tabel-gulir" tabindex="0" role="region" aria-label="Tabel aturan">
     <table class="tabel tabel--admin">
@@ -24,20 +25,20 @@
       <tbody>
         {% for a in daftar %}
           <tr data-aturan="{{ a.kode_k }}-{{ a.kode_p }}">
-            <td>{{ a.nama_kebutuhan }}</td>
+            <td class="tabel--admin__nama">{{ a.nama_kebutuhan }}</td>
             <td>{{ a.nama_produk }}{% if a.jenis != 'rekomendasi' %} <span class="catatan">(tidak dihitung: produk bukan jenis rekomendasi)</span>{% endif %}</td>
             <td>{{ label_penilaian(a.cf_pakar) }}</td>
             <td class="angka">{{ a.cf_pakar|cf }}</td>
             <td>
               <div class="aksi-baris">
-              <a class="tombol tombol--sekunder tombol--kecil" href="{{ url_for('admin_aturan', ubah=a.id_aturan) }}#form-aturan">{{ ikon('ubah', 'ikon--kecil') }}Ubah<span class="sr-only"> aturan {{ a.nama_kebutuhan }} untuk {{ a.nama_produk }}</span></a>
-              <form method="post" action="{{ url_for('admin_aturan') }}" class="form-hapus"
-                    data-konfirmasi="Hapus aturan ini?">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="aksi" value="hapus">
-                <input type="hidden" name="id_aturan" value="{{ a.id_aturan }}">
-                <button type="submit" class="tombol tombol--bahaya tombol--kecil">{{ ikon('hapus', 'ikon--kecil') }}Hapus<span class="sr-only"> aturan {{ a.nama_kebutuhan }} untuk {{ a.nama_produk }}</span></button>
-              </form>
+                <a class="tombol tombol--halus tombol--kecil" href="{{ url_for('admin_aturan', ubah=a.id_aturan) }}#form-aturan">{{ ikon('ubah', 'ikon--kecil') }}Ubah<span class="sr-only"> aturan {{ a.nama_kebutuhan }} untuk {{ a.nama_produk }}</span></a>
+                <form method="post" action="{{ url_for('admin_aturan') }}" class="form-hapus"
+                      data-konfirmasi="Hapus aturan ini?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="aksi" value="hapus">
+                  <input type="hidden" name="id_aturan" value="{{ a.id_aturan }}">
+                  <button type="submit" class="tombol tombol--bahaya tombol--kecil">{{ ikon('hapus', 'ikon--kecil') }}Hapus<span class="sr-only"> aturan {{ a.nama_kebutuhan }} untuk {{ a.nama_produk }}</span></button>
+                </form>
               </div>
             </td>
           </tr>
@@ -48,66 +49,75 @@
     </table>
   </div>
 
-  <section class="form-admin" id="form-aturan" aria-labelledby="judul-form-aturan">
-    <h2 id="judul-form-aturan">{% if id_ubah %}Ubah aturan{% else %}Tambah aturan baru{% endif %}</h2>
-    {% if galat %}
-      <p class="pesan pesan--galat" role="alert">{{ ikon('seru') }}<span>Periksa kembali isian yang ditandai di bawah.</span></p>
-    {% endif %}
-    <form method="post" action="{{ url_for('admin_aturan') }}" novalidate>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      {% if id_ubah %}<input type="hidden" name="id_aturan" value="{{ id_ubah }}">{% endif %}
-
-      <div class="kolom{% if galat.get('id_kebutuhan') %} kolom--galat{% endif %}">
-        <label class="kolom__label" for="id_kebutuhan">Tujuan pelanggan</label>
-        <select class="kolom__isian" id="id_kebutuhan" name="id_kebutuhan" required
-                {% if galat.get('id_kebutuhan') %}aria-invalid="true" aria-describedby="id_kebutuhan-galat"{% endif %}>
-          <option value="">Pilih tujuan</option>
-          {% for k in kebutuhan %}
-            <option value="{{ k.id_kebutuhan }}" {% if isian.get('id_kebutuhan') == k.id_kebutuhan %}selected{% endif %}>{{ k.nama_kebutuhan }}</option>
-          {% endfor %}
-        </select>
-        {% if galat.get('id_kebutuhan') %}<p class="kolom__galat" id="id_kebutuhan-galat">{{ galat['id_kebutuhan'] }}</p>{% endif %}
+  <div class="modal-admin" id="modal-aturan" data-modal-admin data-modal-terbuka="{{ 'ya' if id_ubah or galat else 'tidak' }}">
+    <section class="form-admin" id="form-aturan" aria-labelledby="judul-form-aturan">
+      <div class="form-admin__kepala">
+        <h2 id="judul-form-aturan">{% if id_ubah %}Ubah aturan{% else %}Tambah aturan baru{% endif %}</h2>
+        <button type="button" class="form-admin__tutup" data-tutup-modal aria-label="Tutup form">{{ ikon('tutup') }}</button>
       </div>
+      {% if galat %}
+        <p class="pesan pesan--galat" role="alert">{{ ikon('seru') }}<span>Periksa kembali isian yang ditandai di bawah.</span></p>
+      {% endif %}
+      <form method="post" action="{{ url_for('admin_aturan') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if id_ubah %}<input type="hidden" name="id_aturan" value="{{ id_ubah }}">{% endif %}
 
-      <div class="kolom{% if galat.get('id_produk') %} kolom--galat{% endif %}">
-        <label class="kolom__label" for="id_produk">Produk yang cocok</label>
-        <select class="kolom__isian" id="id_produk" name="id_produk" required
-                {% if galat.get('id_produk') %}aria-invalid="true" aria-describedby="id_produk-galat"{% endif %}>
-          <option value="">Pilih produk</option>
-          {% for p in produk %}
-            <option value="{{ p.id_produk }}" {% if isian.get('id_produk') == p.id_produk %}selected{% endif %}>{{ p.nama_produk }}</option>
-          {% endfor %}
-        </select>
-        {% if galat.get('id_produk') %}<p class="kolom__galat" id="id_produk-galat">{{ galat['id_produk'] }}</p>{% endif %}
-      </div>
+        <div class="kolom{% if galat.get('id_kebutuhan') %} kolom--galat{% endif %}">
+          <label class="kolom__label" for="id_kebutuhan">Tujuan pelanggan</label>
+          <select class="kolom__isian" id="id_kebutuhan" name="id_kebutuhan" required
+                  {% if galat.get('id_kebutuhan') %}aria-invalid="true" aria-describedby="id_kebutuhan-galat"{% endif %}>
+            <option value="">Pilih tujuan</option>
+            {% for k in kebutuhan %}
+              <option value="{{ k.id_kebutuhan }}" {% if isian.get('id_kebutuhan') == k.id_kebutuhan %}selected{% endif %}>{{ k.nama_kebutuhan }}</option>
+            {% endfor %}
+          </select>
+          {% if galat.get('id_kebutuhan') %}<p class="kolom__galat" id="id_kebutuhan-galat">{{ galat['id_kebutuhan'] }}</p>{% endif %}
+        </div>
 
-      <div class="kolom{% if galat.get('penilaian') %} kolom--galat{% endif %}">
-        <label class="kolom__label" for="penilaian">Seberapa cocok?</label>
-        <select class="kolom__isian" id="penilaian" name="penilaian" required
-                {% if galat.get('penilaian') %}aria-invalid="true" aria-describedby="penilaian-galat"{% endif %}>
-          <option value="">Pilih penilaian</option>
-          {% for kunci, (label, nilai) in pilihan_penilaian.items() %}
-            <option value="{{ kunci }}" {% if isian.get('penilaian') == kunci %}selected{% endif %}>{{ label }} ({{ nilai|cf }})</option>
-          {% endfor %}
-          <option value="lain" {% if isian.get('penilaian') == 'lain' %}selected{% endif %}>Angka lain</option>
-        </select>
-        {% if galat.get('penilaian') %}<p class="kolom__galat" id="penilaian-galat">{{ galat['penilaian'] }}</p>{% endif %}
-      </div>
+        <div class="kolom{% if galat.get('id_produk') %} kolom--galat{% endif %}">
+          <label class="kolom__label" for="id_produk">Produk yang cocok</label>
+          <select class="kolom__isian" id="id_produk" name="id_produk" required
+                  {% if galat.get('id_produk') %}aria-invalid="true" aria-describedby="id_produk-galat"{% endif %}>
+            <option value="">Pilih produk</option>
+            {% for p in produk %}
+              <option value="{{ p.id_produk }}" {% if isian.get('id_produk') == p.id_produk %}selected{% endif %}>{{ p.nama_produk }}</option>
+            {% endfor %}
+          </select>
+          {% if galat.get('id_produk') %}<p class="kolom__galat" id="id_produk-galat">{{ galat['id_produk'] }}</p>{% endif %}
+        </div>
 
-      <div class="kolom kolom--angka-lain{% if galat.get('angka_lain') %} kolom--galat{% endif %}">
-        <label class="kolom__label" for="angka_lain">Angka lain</label>
-        <p class="kolom__petunjuk" id="angka_lain-petunjuk">Isi hanya bila memilih "Angka lain". Lebih dari 0 dan paling besar 1, misalnya 0,7.</p>
-        <input class="kolom__isian" type="text" inputmode="decimal" id="angka_lain" name="angka_lain"
-               value="{{ isian.get('angka_lain') or '' }}"
-               {% if galat.get('angka_lain') %}aria-invalid="true" aria-describedby="angka_lain-galat"{% else %}aria-describedby="angka_lain-petunjuk"{% endif %}>
-        {% if galat.get('angka_lain') %}<p class="kolom__galat" id="angka_lain-galat">{{ galat['angka_lain'] }}</p>{% endif %}
-      </div>
+        <div class="kolom{% if galat.get('penilaian') %} kolom--galat{% endif %}">
+          <label class="kolom__label" for="penilaian">Seberapa cocok?</label>
+          <select class="kolom__isian" id="penilaian" name="penilaian" required
+                  {% if galat.get('penilaian') %}aria-invalid="true" aria-describedby="penilaian-galat"{% endif %}>
+            <option value="">Pilih penilaian</option>
+            {% for kunci, (label, nilai) in pilihan_penilaian.items() %}
+              <option value="{{ kunci }}" {% if isian.get('penilaian') == kunci %}selected{% endif %}>{{ label }} ({{ nilai|cf }})</option>
+            {% endfor %}
+            <option value="lain" {% if isian.get('penilaian') == 'lain' %}selected{% endif %}>Angka lain</option>
+          </select>
+          {% if galat.get('penilaian') %}<p class="kolom__galat" id="penilaian-galat">{{ galat['penilaian'] }}</p>{% endif %}
+        </div>
 
-      <div class="form-admin__aksi">
-        <button type="submit" class="tombol tombol--utama">Simpan</button>
-        {% if id_ubah %}<a class="tombol tombol--sekunder" href="{{ url_for('admin_aturan') }}">Batal</a>{% endif %}
-      </div>
-    </form>
-  </section>
+        <div class="kolom kolom--angka-lain{% if galat.get('angka_lain') %} kolom--galat{% endif %}">
+          <label class="kolom__label" for="angka_lain">Angka lain</label>
+          <p class="kolom__petunjuk" id="angka_lain-petunjuk">Isi hanya bila memilih "Angka lain". Lebih dari 0 dan paling besar 1, misalnya 0,7.</p>
+          <input class="kolom__isian" type="text" inputmode="decimal" id="angka_lain" name="angka_lain"
+                 value="{{ isian.get('angka_lain') or '' }}"
+                 {% if galat.get('angka_lain') %}aria-invalid="true" aria-describedby="angka_lain-galat"{% else %}aria-describedby="angka_lain-petunjuk"{% endif %}>
+          {% if galat.get('angka_lain') %}<p class="kolom__galat" id="angka_lain-galat">{{ galat['angka_lain'] }}</p>{% endif %}
+        </div>
+
+        <div class="form-admin__aksi">
+          {% if id_ubah %}
+            <a class="tombol tombol--sekunder" href="{{ url_for('admin_aturan') }}">Batal</a>
+          {% else %}
+            <button type="button" class="tombol tombol--sekunder" data-tutup-modal>Batal</button>
+          {% endif %}
+          <button type="submit" class="tombol tombol--utama">Simpan</button>
+        </div>
+      </form>
+    </section>
+  </div>
 </section>
 {% endblock %}

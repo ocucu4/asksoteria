@@ -19,12 +19,12 @@
           {% endif %}
         </div>
         <div class="kartu-produk__isi">
-          <h2 class="kartu-produk__nama">{{ p.nama_produk }}</h2>
           <p class="daftar-chip">
-            <span class="chip chip--bentuk">{{ p.bentuk }}</span>
-            {% if p.jenis == 'tambahan' %}<span class="chip chip--jenis">Tambahan opsional</span>{% endif %}
-            {% if p.jenis == 'info' %}<span class="chip chip--jenis">Informasi produk</span>{% endif %}
+            <span class="chip chip--jenis">{{ p.bentuk }}</span>
+            {% if p.jenis == 'tambahan' %}<span class="chip chip--bentuk">Tambahan opsional</span>{% endif %}
+            {% if p.jenis == 'info' %}<span class="chip chip--bentuk">Informasi produk</span>{% endif %}
           </p>
+          <h2 class="kartu-produk__nama">{{ p.nama_produk }}</h2>
           <p class="kartu-produk__deskripsi">{{ p.deskripsi }}</p>
           {% if p.kode == kode_f1 %}
             <p class="kartu-produk__catatan">{{ info_rasa_f1 }}</p>

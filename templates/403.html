@@ -2,9 +2,13 @@
 {% block judul %}Permintaan ditolak{% endblock %}
 {% block isi %}
 <section class="halaman-kosong">
+  <p class="halaman-kosong__kode" aria-hidden="true">403</p>
   <h1>Permintaan tidak dapat diproses</h1>
   <p>Halaman formulir ini sudah tidak berlaku, misalnya karena dibuka terlalu lama atau Anda baru
     saja masuk atau keluar. Muat ulang halaman sebelumnya, lalu coba kirim sekali lagi.</p>
-  <p><a class="tombol tombol--sekunder" href="{{ url_for('beranda') }}">Kembali ke beranda</a></p>
+  <div class="batas-tamu__aksi">
+    <a class="tombol tombol--utama" href="{{ url_for('beranda') }}">Kembali ke beranda</a>
+    <a class="tombol tombol--sekunder" href="{{ url_for('masuk') }}">Masuk</a>
+  </div>
 </section>
 {% endblock %}

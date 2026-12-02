@@ -10,7 +10,7 @@
 
   {% if not valid %}
     <p class="pesan pesan--galat" role="alert">{{ ikon('seru') }}<span>{{ galat }}</span></p>
-    <p><a class="tombol tombol--sekunder" href="{{ url_for('lupa_sandi') }}">Minta tautan baru</a></p>
+    <p class="form-akun__alternatif"><a class="tombol tombol--sekunder" href="{{ url_for('lupa_sandi') }}">Minta tautan baru</a></p>
   {% else %}
     <form method="post" action="{{ url_for('reset_sandi', token=token) }}" class="form-akun__form" novalidate>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

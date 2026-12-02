@@ -1,22 +1,21 @@
 {% extends "base.html" %}
 {% from "_ikon.html" import ikon %}
 {% block judul %}Riwayat konsultasi{% endblock %}
-{% block isi %}
+{% block judul_admin %}Riwayat{% endblock %}
+{% block isi_admin %}
 <section class="admin{% if detail %} hasil{% endif %}">
+  {% include "admin/_tab.html" %}
   {% if detail %}
     <header class="halaman-kepala">
       <p class="halaman-kepala__kembali"><a href="{{ url_for('admin_riwayat') }}">{{ ikon('panah-kiri', 'ikon--kecil') }}Kembali ke riwayat</a></p>
-      <h1>Konsultasi {{ detail.tanggal|tanggal }}</h1>
+      <h2>Konsultasi {{ detail.tanggal|tanggal }}</h2>
       <p>Pemilik: {{ detail.username or "Tamu" }}</p>
     </header>
-    {% include "admin/_tab.html" %}
     {% include "_hasil_isi.html" %}
   {% else %}
-    <header class="halaman-kepala">
-      <h1>Riwayat konsultasi</h1>
-      <p>50 konsultasi terakhir dari semua pengguna, terbaru di atas.</p>
-    </header>
-    {% include "admin/_tab.html" %}
+    <div class="admin-bar-aksi">
+      <p class="admin-bar-aksi__sub">50 konsultasi terakhir dari semua pengguna, terbaru di atas.</p>
+    </div>
     {% if daftar %}
       <div class="tabel-gulir" tabindex="0" role="region" aria-label="Tabel riwayat konsultasi">
         <table class="tabel tabel--admin">
@@ -32,7 +31,7 @@
           <tbody>
             {% for r in daftar %}
               <tr data-konsultasi="{{ r.id }}">
-                <td>{{ r.tanggal|tanggal }}</td>
+                <td class="tabel--admin__nama">{{ r.tanggal|tanggal }}</td>
                 <td>{{ r.pemilik or "Tamu" }}</td>
                 <td>{{ r.kebutuhan|join(', ') }}</td>
                 <td>
@@ -42,7 +41,7 @@
                     Belum ada produk yang cocok
                   {% endif %}
                 </td>
-                <td><a class="tombol tombol--sekunder tombol--kecil" href="{{ url_for('admin_riwayat', id=r.id) }}">Lihat<span class="sr-only"> konsultasi {{ r.tanggal|tanggal }}</span></a></td>
+                <td><a class="tombol tombol--halus tombol--kecil" href="{{ url_for('admin_riwayat', id=r.id) }}">Lihat<span class="sr-only"> konsultasi {{ r.tanggal|tanggal }}</span></a></td>
               </tr>
             {% endfor %}
           </tbody>

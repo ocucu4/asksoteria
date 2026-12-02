@@ -20,7 +20,7 @@
 {% endmacro %}
 
 {% block isi %}
-<section class="form-akun">
+<section class="form-akun form-akun--lebar">
   <header class="halaman-kepala">
     <h1>Daftar sebagai member</h1>
     <p>Dengan akun member, hasil konsultasi tersimpan di Riwayat Saya dan tanpa batas percobaan.</p>
@@ -32,15 +32,21 @@
 
   <form method="post" action="{{ url_for('daftar') }}" class="form-akun__form" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    {{ kolom("username", "Username", autocomplete="username",
-             petunjuk="4-30 karakter: huruf, angka, titik, atau garis bawah.") }}
-    {{ kolom("email", "Email", jenis="email", autocomplete="email") }}
-    {{ kolom("no_telp", "Nomor telepon", jenis="tel", autocomplete="tel",
-             petunjuk="Contoh: 081234567890 atau +6281234567890.") }}
-    {{ kolom("nama_tampilan", "Nama tampilan", wajib=false, autocomplete="nickname") }}
-    {{ kolom("password", "Kata sandi", jenis="password", autocomplete="new-password",
-             petunjuk="Minimal 8 karakter.") }}
-    {{ kolom("konfirmasi", "Ulangi kata sandi", jenis="password", autocomplete="new-password") }}
+    <div class="form-akun__grid">
+      {{ kolom("username", "Username", autocomplete="username",
+               petunjuk="4-30 karakter: huruf, angka, titik, atau garis bawah.") }}
+      {{ kolom("email", "Email", jenis="email", autocomplete="email") }}
+    </div>
+    <div class="form-akun__grid">
+      {{ kolom("no_telp", "Nomor telepon", jenis="tel", autocomplete="tel",
+               petunjuk="Contoh: 081234567890 atau +6281234567890.") }}
+      {{ kolom("nama_tampilan", "Nama tampilan", wajib=false, autocomplete="nickname") }}
+    </div>
+    <div class="form-akun__grid">
+      {{ kolom("password", "Kata sandi", jenis="password", autocomplete="new-password",
+               petunjuk="Minimal 8 karakter.") }}
+      {{ kolom("konfirmasi", "Ulangi kata sandi", jenis="password", autocomplete="new-password") }}
+    </div>
 
     <div class="persetujuan{% if galat.get('setuju') %} persetujuan--galat{% endif %}">
       <label class="persetujuan__label">

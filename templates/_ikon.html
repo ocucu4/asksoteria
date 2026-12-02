@@ -8,10 +8,14 @@
 <svg class="ikon{% if kelas %} {{ kelas }}{% endif %}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
   {%- if nama == "centang" -%}
     <path d="M5 12.5l4.5 4.5L19 7.5"/>
+  {%- elif nama == "centang-lingkar" -%}
+    <circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.4 2.4 4.8-4.8"/>
   {%- elif nama == "info" -%}
     <circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6v.2"/>
   {%- elif nama == "seru" -%}
     <circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><path d="M12 16.4v.2"/>
+  {%- elif nama == "peringatan" -%}
+    <path d="M10.3 4.6L2.8 18a1.8 1.8 0 0 0 1.6 2.7h15.2a1.8 1.8 0 0 0 1.6-2.7L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5"/><path d="M12 17v.2"/>
   {%- elif nama == "daun" -%}
     <path d="M5 19C5 10.5 10.5 5 19 5c0 8.5-5.5 14-14 14z"/><path d="M5 19l8.5-8.5"/>
   {%- elif nama == "menu" -%}
@@ -22,6 +26,8 @@
     <path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>
   {%- elif nama == "panah-kiri" -%}
     <path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/>
+  {%- elif nama == "kanan" -%}
+    <path d="M9 6l6 6-6 6"/>
   {%- elif nama == "bawah" -%}
     <path d="M6 9l6 6 6-6"/>
   {%- elif nama == "mata" -%}
@@ -34,6 +40,26 @@
     <path d="M14.5 5.5l4 4"/><path d="M5 19l1-4.5L16 4.5l3.5 3.5-10 10z"/>
   {%- elif nama == "hapus" -%}
     <path d="M5 7h14"/><path d="M10 7V5h4v2"/><path d="M7 7l1 12h8l1-12"/>
+  {%- elif nama == "target" -%}
+    <circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>
+  {%- elif nama == "atur" -%}
+    <path d="M4 8h8"/><path d="M16 8h4"/><circle cx="14" cy="8" r="2"/><path d="M4 16h4"/><path d="M12 16h8"/><circle cx="8" cy="16" r="2"/>
+  {%- elif nama == "grafik" -%}
+    <path d="M4 20h16"/><path d="M7 20v-5"/><path d="M12 20V8"/><path d="M17 20v-9"/>
+  {%- elif nama == "grid" -%}
+    <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>
+  {%- elif nama == "kotak" -%}
+    <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5"/><path d="M12 12v9"/><path d="M12 12L4 7.5"/>
+  {%- elif nama == "pengguna" -%}
+    <circle cx="12" cy="8" r="3.5"/><path d="M5 19.5c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5"/>
+  {%- elif nama == "cari" -%}
+    <circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>
+  {%- elif nama == "lonceng" -%}
+    <path d="M6 16.5h12l-1.3-2.2V10a4.7 4.7 0 0 0-9.4 0v4.3L6 16.5z"/><path d="M10 18.5a2 2 0 0 0 4 0"/>
+  {%- elif nama == "bulan" -%}
+    <path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/>
+  {%- elif nama == "matahari" -%}
+    <circle cx="12" cy="12" r="4"/><path d="M12 3v2"/><path d="M12 19v2"/><path d="M4.9 4.9l1.4 1.4"/><path d="M17.7 17.7l1.4 1.4"/><path d="M3 12h2"/><path d="M19 12h2"/><path d="M4.9 19.1l1.4-1.4"/><path d="M17.7 6.3l1.4-1.4"/>
   {%- endif -%}
 </svg>
 {%- endmacro %}

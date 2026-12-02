@@ -2,17 +2,25 @@
 {% from "_ikon.html" import ikon %}
 {% block judul %}Beranda{% endblock %}
 {% block isi %}
-<section class="hero">
-  <div class="hero__teks">
+{% if member %}
+  <section class="hero-member">
     <p class="hero__pengantar">Konsultasi produk nutrisi · Jayapura</p>
-    <h1>Temukan produk nutrisi yang sesuai dengan tujuan hidup sehat Anda</h1>
-    <p class="hero__sub">Pilih tujuan Anda dan seberapa besar kebutuhannya. Ask Soteria menghitung tingkat kecocokan
-      setiap produk Rumah Sehat Soteria berdasarkan pengalaman pemilik toko.</p>
-    <div class="hero__aksi">
-      {% if member %}
-        <a class="tombol tombol--utama" href="{{ url_for('konsultasi') }}">Mulai konsultasi{{ ikon('panah-kanan') }}</a>
-        <a class="tombol tombol--sekunder" href="{{ url_for('riwayat') }}">Riwayat Saya</a>
-      {% else %}
+    <h1>Halo, {{ member.nama_tampilan or member.username }}</h1>
+    <p class="hero-member__sub">Lanjutkan menemukan produk nutrisi Rumah Sehat Soteria yang paling sesuai dengan tujuan hidup sehat Anda.</p>
+    <div class="hero-member__aksi">
+      <a class="tombol tombol--utama" href="{{ url_for('konsultasi') }}">Mulai konsultasi{{ ikon('panah-kanan') }}</a>
+      <a class="tombol tombol--sekunder" href="{{ url_for('riwayat') }}">Riwayat Saya</a>
+      <a class="tombol tombol--halus" href="{{ url_for('produk') }}">Lihat Produk</a>
+    </div>
+  </section>
+{% else %}
+  <section class="hero">
+    <div class="hero__teks">
+      <p class="hero__pengantar">Konsultasi produk nutrisi · Jayapura</p>
+      <h1>Temukan produk nutrisi yang sesuai tujuan hidup sehat Anda</h1>
+      <p class="hero__sub">Pilih tujuan Anda dan seberapa besar kebutuhannya. Ask Soteria menghitung tingkat kecocokan
+        setiap produk Rumah Sehat Soteria berdasarkan pengalaman pemilik toko.</p>
+      <div class="hero__aksi">
         <a class="tombol tombol--utama" href="{{ url_for('daftar') }}">Daftar</a>
         <a class="tombol tombol--sekunder" href="{{ url_for('masuk') }}">Masuk</a>
         {% if tamu %}
@@ -23,17 +31,29 @@
             <button type="submit" class="tautan-tombol">Coba sebagai Tamu ({{ batas_tamu }} kali)</button>
           </form>
         {% endif %}
-      {% endif %}
+      </div>
     </div>
-  </div>
-</section>
+  </section>
+{% endif %}
 
 <section class="langkah" aria-labelledby="judul-langkah">
   <h2 id="judul-langkah">Cara kerjanya</h2>
   <ol>
-    <li>Pilih tujuan</li>
-    <li>Atur tingkat kebutuhan</li>
-    <li>Lihat rekomendasi</li>
+    <li>
+      <span class="langkah__ikon langkah__ikon--1">{{ ikon('target') }}</span>
+      <span class="langkah__no">01</span>
+      <span class="langkah__teks">Pilih tujuan</span>
+    </li>
+    <li>
+      <span class="langkah__ikon langkah__ikon--2">{{ ikon('atur') }}</span>
+      <span class="langkah__no">02</span>
+      <span class="langkah__teks">Atur tingkat kebutuhan</span>
+    </li>
+    <li>
+      <span class="langkah__ikon langkah__ikon--3">{{ ikon('grafik') }}</span>
+      <span class="langkah__no">03</span>
+      <span class="langkah__teks">Lihat rekomendasi</span>
+    </li>
   </ol>
 </section>
 

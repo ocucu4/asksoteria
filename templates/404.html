@@ -2,8 +2,11 @@
 {% block judul %}Tidak ditemukan{% endblock %}
 {% block isi %}
 <section class="halaman-kosong">
+  <p class="halaman-kosong__kode" aria-hidden="true">404</p>
   <h1>Tidak ditemukan</h1>
   <p>Halaman yang Anda cari tidak ada atau tidak dapat dibuka dengan akun ini.</p>
-  <p><a class="tombol tombol--sekunder" href="{{ url_for('beranda') }}">Kembali ke beranda</a></p>
+  <div class="batas-tamu__aksi">
+    <a class="tombol tombol--utama" href="{{ url_for('beranda') }}">Kembali ke beranda</a>
+  </div>
 </section>
 {% endblock %}

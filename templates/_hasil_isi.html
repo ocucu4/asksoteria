@@ -12,7 +12,7 @@
 {% if kartu %}
   <ol class="daftar-hasil">
     {% for k in kartu %}
-      {#- Penanda "Paling sesuai" dan garis emas hanya untuk peringkat 1 berlabel Sangat Sesuai atau Sesuai. -#}
+      {#- Penanda "Paling sesuai" dan garis kuning atas hanya untuk peringkat 1 berlabel Sangat Sesuai atau Sesuai. -#}
       {% set teratas = loop.first and k.label in ("Sangat Sesuai", "Sesuai") %}
       <li class="kartu-hasil{% if teratas %} kartu-hasil--teratas{% endif %}" data-kode="{{ k.kode }}">
         {% if teratas %}<p class="kartu-hasil__penanda">{{ ikon('daun', 'ikon--kecil') }}Paling sesuai</p>{% endif %}
@@ -41,7 +41,11 @@
     {% endfor %}
   </ol>
 {% else %}
-  <p class="pesan pesan--info">{{ ikon('info') }}<span>{{ pesan_kosong }}</span></p>
+  <div class="hasil-kosong">
+    <span class="hasil-kosong__ikon" aria-hidden="true">{{ ikon('cari') }}</span>
+    <h2>Belum ada produk yang cocok</h2>
+    <p class="hasil-kosong__teks">{{ pesan_kosong }}</p>
+  </div>
 {% endif %}
 
 {% if tampil_ppp %}

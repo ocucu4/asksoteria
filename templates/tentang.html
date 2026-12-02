@@ -2,46 +2,80 @@
 {% from "_ikon.html" import ikon %}
 {% block judul %}Tentang{% endblock %}
 {% block isi %}
-<article class="tentang prosa">
-  <h1>Tentang Ask Soteria</h1>
+<article class="tentang-halaman">
+  <header class="halaman-kepala">
+    <h1>Tentang Ask Soteria</h1>
+    <p>Aplikasi rekomendasi produk nutrisi dari Rumah Sehat Soteria, Jayapura.</p>
+  </header>
 
-  <section aria-labelledby="judul-tujuan">
-    <h2 id="judul-tujuan">Tujuan</h2>
-    <p>Ask Soteria membantu pelanggan Rumah Sehat Soteria (Jayapura) memilih produk nutrisi yang
-      sesuai dengan tujuan hidup sehatnya, misalnya menurunkan berat badan, melancarkan pencernaan,
-      atau merawat kulit. Aplikasi ini merekomendasikan produk dan menampilkan tingkat kecocokannya,
-      bukan jaminan hasil dan bukan nasihat medis.</p>
-  </section>
+  <div class="tentang-tata">
+    <div class="tentang prosa">
+      <section aria-labelledby="judul-tujuan">
+        <h2 id="judul-tujuan">Tujuan</h2>
+        <p>Ask Soteria membantu pelanggan Rumah Sehat Soteria (Jayapura) memilih produk nutrisi yang
+          sesuai dengan tujuan hidup sehatnya, misalnya menurunkan berat badan, melancarkan pencernaan,
+          atau merawat kulit. Aplikasi ini merekomendasikan produk dan menampilkan tingkat kecocokannya,
+          bukan jaminan hasil dan bukan nasihat medis.</p>
+      </section>
 
-  <section aria-labelledby="judul-sumber">
-    <h2 id="judul-sumber">Sumber pengetahuan</h2>
-    <p>Pengetahuan di aplikasi ini berasal dari wawancara dan form dengan pemilik Rumah Sehat Soteria
-      (9 November 2026). Pemilik menilai seberapa cocok setiap produk untuk setiap tujuan dengan tiga
-      tingkat: cocok sekali, cocok, dan kadang cocok.</p>
-  </section>
+      <section aria-labelledby="judul-sumber">
+        <h2 id="judul-sumber">Sumber pengetahuan</h2>
+        <p>Pengetahuan di aplikasi ini berasal dari wawancara dan form dengan pemilik Rumah Sehat Soteria
+          (9 November 2026). Pemilik menilai seberapa cocok setiap produk untuk setiap tujuan dengan tiga
+          tingkat: cocok sekali, cocok, dan kadang cocok.</p>
+      </section>
 
-  <section aria-labelledby="judul-metode">
-    <h2 id="judul-metode">Metode</h2>
-    <p>Aplikasi memakai metode <strong>Certainty Factor (CF)</strong>. Penilaian pemilik toko
-      (CF pakar) dikalikan dengan tingkat kebutuhan yang Anda pilih (CF pengguna). Jika satu produk
-      cocok untuk beberapa tujuan, nilainya digabungkan. Nilai akhir ditampilkan sebagai persentase
-      dengan label:</p>
-    <ul>
-      <li><strong>Sangat Sesuai</strong>: lebih dari 0,8</li>
-      <li><strong>Sesuai</strong>: 0,5 sampai 0,8</li>
-      <li><strong>Kurang Sesuai</strong>: kurang dari 0,5</li>
-    </ul>
-    <p>Rincian perhitungan setiap produk dapat dibuka lewat "Lihat perhitungan" di halaman hasil.</p>
-  </section>
+      <section aria-labelledby="judul-metode">
+        <h2 id="judul-metode">Metode Certainty Factor</h2>
+        <p>Aplikasi memakai metode <strong>Certainty Factor (CF)</strong>. Penilaian pemilik toko
+          (CF pakar) dikalikan dengan tingkat kebutuhan yang Anda pilih (CF pengguna). Jika satu produk
+          cocok untuk beberapa tujuan, nilainya digabungkan. Nilai akhir ditampilkan sebagai persentase
+          dengan label:</p>
+        <ul>
+          <li><strong>Sangat Sesuai</strong>: lebih dari 0,8</li>
+          <li><strong>Sesuai</strong>: 0,5 sampai 0,8</li>
+          <li><strong>Kurang Sesuai</strong>: kurang dari 0,5</li>
+        </ul>
+        <p>Rincian perhitungan setiap produk dapat dibuka lewat "Lihat perhitungan" di halaman hasil.</p>
+      </section>
 
-  <section aria-labelledby="judul-kelompok">
-    <h2 id="judul-kelompok">Pengembang</h2>
-    <p>Tugas besar mata kuliah Sistem Pakar, Program Studi Sistem Informasi.</p>
-    <ul class="daftar-anggota">
-      <li>[Nama Anggota]</li>
-    </ul>
-    <p>Terima kasih kepada pemilik Rumah Sehat Soteria yang telah berbagi pengalamannya.</p>
-  </section>
+      <section aria-labelledby="judul-kelompok">
+        <h2 id="judul-kelompok">Pengembang</h2>
+        <p>Tugas besar mata kuliah Sistem Pakar, Program Studi Sistem Informasi.</p>
+        <ul class="daftar-anggota">
+          <li>[Nama Anggota]</li>
+        </ul>
+        <p>Terima kasih kepada pemilik Rumah Sehat Soteria yang telah berbagi pengalamannya.</p>
+      </section>
+    </div>
+
+    <aside class="fakta-ringkas" aria-labelledby="judul-fakta">
+      <h2 class="fakta-ringkas__judul" id="judul-fakta">Fakta ringkas</h2>
+      <ul class="fakta-ringkas__daftar">
+        <li class="fakta-ringkas__item">
+          <span class="fakta-ringkas__kunci">Metode</span>
+          <span class="fakta-ringkas__nilai">Certainty Factor</span>
+        </li>
+        <li class="fakta-ringkas__item">
+          <span class="fakta-ringkas__kunci">Lokasi</span>
+          <span class="fakta-ringkas__nilai">Jayapura</span>
+        </li>
+        <li class="fakta-ringkas__item">
+          <span class="fakta-ringkas__kunci">Produk</span>
+          <span class="fakta-ringkas__nilai">11</span>
+        </li>
+        <li class="fakta-ringkas__item">
+          <span class="fakta-ringkas__kunci">Tujuan</span>
+          <span class="fakta-ringkas__nilai">8</span>
+        </li>
+        <li class="fakta-ringkas__item">
+          <span class="fakta-ringkas__kunci">Aturan</span>
+          <span class="fakta-ringkas__nilai">50</span>
+        </li>
+      </ul>
+      <a class="tombol tombol--utama" href="{{ url_for('konsultasi') if (member or tamu) else url_for('daftar') }}">Mulai konsultasi</a>
+    </aside>
+  </div>
 
   <aside class="peringatan" aria-label="Peringatan">
     {{ ikon('info') }}

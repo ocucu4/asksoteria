@@ -22,21 +22,29 @@
         {% for r in daftar %}
           <li class="kartu-riwayat">
             <a class="kartu-riwayat__tautan" href="{{ url_for('riwayat_detail', id_konsultasi=r.id) }}">
-              <span class="kartu-riwayat__tanggal">{{ r.tanggal|tanggal }}</span>
-              <span class="kartu-riwayat__kebutuhan">Tujuan: {{ r.kebutuhan|join(', ') }}</span>
-              <span class="kartu-riwayat__teratas">
-                {% if r.teratas %}
-                  Produk teratas: {{ r.teratas.nama_produk }} ({{ (r.teratas.nilai_cf * 100)|round(1)|persen }}%, {{ r.teratas.kategori }})
-                {% else %}
-                  Belum ada produk yang cocok
-                {% endif %}
-              </span>
+              <div class="kartu-riwayat__info">
+                <span class="kartu-riwayat__tanggal">{{ ikon('riwayat', 'ikon--kecil') }}{{ r.tanggal|tanggal }}</span>
+                <span class="kartu-riwayat__kebutuhan">Tujuan: {{ r.kebutuhan|join(', ') }}</span>
+                <span class="kartu-riwayat__teratas">
+                  {% if r.teratas %}
+                    <span>Produk teratas: {{ r.teratas.nama_produk }} ({{ (r.teratas.nilai_cf * 100)|round(1)|persen }}%, {{ r.teratas.kategori }})</span>
+                    <span class="kartu-riwayat__lencana">{{ (r.teratas.nilai_cf * 100)|round(1)|persen }}% · {{ r.teratas.kategori }}</span>
+                  {% else %}
+                    <span class="kartu-riwayat__lencana kartu-riwayat__lencana--kosong">Belum ada produk yang cocok</span>
+                  {% endif %}
+                </span>
+              </div>
+              <span class="kartu-riwayat__tombol">Lihat detail{{ ikon('kanan', 'ikon--kecil') }}</span>
             </a>
           </li>
         {% endfor %}
       </ul>
     {% else %}
-      <p class="pesan pesan--info">{{ ikon('info') }}<span>Belum ada konsultasi. Hasil konsultasi Anda akan tersimpan di sini.</span></p>
+      <div class="hasil-kosong">
+        <span class="hasil-kosong__ikon" aria-hidden="true">{{ ikon('riwayat') }}</span>
+        <h2>Belum ada konsultasi</h2>
+        <p class="hasil-kosong__teks">Belum ada konsultasi. Hasil konsultasi Anda akan tersimpan di sini.</p>
+      </div>
     {% endif %}
     <p><a class="tombol tombol--utama" href="{{ url_for('konsultasi') }}">Mulai konsultasi{{ ikon('panah-kanan') }}</a></p>
   </section>

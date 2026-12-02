@@ -3,14 +3,21 @@
 {% block judul %}Konsultasi{% endblock %}
 {% block isi %}
 <section class="konsultasi">
+  {% if sisa_tamu is not none %}
+    <aside class="banner-tamu" aria-label="Informasi mode tamu">
+      <span class="banner-tamu__ikon" aria-hidden="true">{{ ikon('info') }}</span>
+      <div class="banner-tamu__isi">
+        <p class="banner-tamu__judul">Mode Tamu</p>
+        <p class="banner-tamu__teks">Hasil konsultasi tidak disimpan. <span class="sisa-tamu">Sisa percobaan: {{ sisa_tamu }} dari {{ batas_tamu }}</span></p>
+      </div>
+      <a class="banner-tamu__cta" href="{{ url_for('daftar') }}">Daftar gratis</a>
+    </aside>
+  {% endif %}
+
   <header class="halaman-kepala">
     <h1>Apa tujuan hidup sehat Anda?</h1>
     <p>Pilih satu atau lebih tujuan, lalu atur seberapa besar kebutuhan Anda untuk masing-masing.</p>
   </header>
-
-  {% if sisa_tamu is not none %}
-    <p class="sisa-tamu">Sisa percobaan: {{ sisa_tamu }} dari {{ batas_tamu }}</p>
-  {% endif %}
 
   {% if galat %}
     <p class="pesan pesan--galat" role="alert">{{ ikon('seru') }}<span>{{ galat }}</span></p>
