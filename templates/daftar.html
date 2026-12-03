@@ -5,13 +5,13 @@
 {% macro kolom(nama, label, jenis="text", wajib=true, autocomplete="", petunjuk="") %}
   <div class="kolom{% if galat.get(nama) %} kolom--galat{% endif %}">
     <label class="kolom__label" for="{{ nama }}">{{ label }}{% if not wajib %} <span class="kolom__opsional">(opsional)</span>{% endif %}</label>
-    {% if petunjuk %}<p class="kolom__petunjuk" id="{{ nama }}-petunjuk">{{ petunjuk }}</p>{% endif %}
     <input class="kolom__isian" type="{{ jenis }}" id="{{ nama }}" name="{{ nama }}"
            {% if jenis != "password" %}value="{{ isian.get(nama, '') }}"{% endif %}
            {% if wajib %}required{% endif %}
            {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
            {% if galat.get(nama) %}aria-invalid="true" aria-describedby="{{ nama }}-galat"
            {% elif petunjuk %}aria-describedby="{{ nama }}-petunjuk"{% endif %}>
+    {% if petunjuk %}<p class="kolom__petunjuk" id="{{ nama }}-petunjuk">{{ petunjuk }}</p>{% endif %}
     {% if jenis == "password" and nama == "password" %}
       <button type="button" class="tombol-sandi" data-tampilkan-sandi="{{ nama }}" aria-controls="{{ nama }}" aria-pressed="false" hidden>{{ ikon('mata', 'ikon--kecil') }}<span data-teks>Tampilkan kata sandi</span></button>
     {% endif %}
