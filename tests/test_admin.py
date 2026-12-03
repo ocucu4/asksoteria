@@ -533,7 +533,7 @@ def test_admin_riwayat_dibatasi_50_terbaru(client, jadi_admin, jadi_member, sql)
 def test_skenario_32_admin_melihat_daftar_member(client, jadi_admin, data_konsultasi, sql):
     jadi_admin()
     teks = client.get("/admin/member").get_data(as_text=True)
-    assert "<td>anisa</td>" in teks
+    assert ">anisa</a>" in teks                   # username kini tertaut ke detail member
     assert "<td>Ani</td>" in teks
     assert "anisa@contoh.test" in teks
     assert "+6281234567890" in teks
@@ -615,6 +615,40 @@ def test_seri_konsultasi_bulanan_mengelompokkan_per_bulan(app, sql):
     assert (des["semua"], des["member"], des["tamu"]) == (3, 1, 2)
     # Konsultasi 30 Juni berada di luar jendela 6 bulan dan tidak ikut dihitung.
     assert sum(t["semua"] for t in seri) == 5
+
+
+def _buat_member(sql, username="uji_member"):
+    sql("INSERT INTO pengguna (username, email, no_telp, password_hash, nama_tampilan, setuju_pada) "
+        "VALUES (?, ?, ?, 'h', ?, datetime('now'))",
+        (username, username + "@contoh.test", "628111", "Uji"))
+    return sql("SELECT id_pengguna FROM pengguna WHERE username = ?", (username,))[0][0]
+
+
+def test_daftar_member_menaut_ke_detail(client, jadi_admin, sql):
+    id_m = _buat_member(sql)
+    jadi_admin()
+    teks = client.get("/admin/member").get_data(as_text=True)
+    assert f'/admin/member/{id_m}' in teks
+
+
+def test_admin_member_detail_menampilkan_info(client, jadi_admin, sql):
+    id_m = _buat_member(sql)
+    jadi_admin()
+    resp = client.get(f"/admin/member/{id_m}")
+    assert resp.status_code == 200
+    teks = resp.get_data(as_text=True)
+    assert "uji_member" in teks
+    assert "uji_member@contoh.test" in teks
+    assert "Riwayat konsultasi" in teks
+
+
+def test_admin_member_detail_butuh_admin(client):
+    assert client.get("/admin/member/1").headers["Location"].endswith("/admin/login")
+
+
+def test_admin_member_detail_404(client, jadi_admin):
+    jadi_admin()
+    assert client.get("/admin/member/9999").status_code == 404
 
 
 def test_dashboard_menyuntikkan_data_grafik_json(client, jadi_admin, sql):

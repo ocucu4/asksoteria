@@ -24,7 +24,7 @@
         <tbody>
           {% for m in daftar %}
             <tr>
-              <td>{{ m.username }}</td>
+              <td><a class="tabel__taut" href="{{ url_for('admin_member_detail', id_pengguna=m.id_pengguna) }}">{{ m.username }}</a></td>
               <td>{{ m.nama_tampilan or "-" }}</td>
               <td>{{ m.email }}</td>
               <td>+{{ m.no_telp }}</td>

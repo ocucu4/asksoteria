@@ -683,6 +683,20 @@ def ringkas_konsultasi(conn, baris_konsultasi):
     return daftar
 
 
+def tingkat_cocok(cf_pakar):
+    """Label tingkat kecocokan versi pemilik toko untuk satu aturan (tanpa persen).
+
+    Dipakai di halaman Detail Produk (khusus member): penilaian pakar per tujuan dari
+    basis aturan, bukan skor hasil konsultasi. >=0.8 "Sangat sesuai", >=0.5 "Sesuai",
+    selain itu "Kurang sesuai". Mengembalikan (label, kelas-css).
+    """
+    if cf_pakar >= 0.8:
+        return ("Sangat sesuai", "sangat")
+    if cf_pakar >= 0.5:
+        return ("Sesuai", "sesuai")
+    return ("Kurang sesuai", "kurang")
+
+
 # ---------------------------------------------------------------------------
 # Admin: produk dan kebutuhan
 # ---------------------------------------------------------------------------
@@ -860,6 +874,10 @@ def create_app(config=None):
     def ditolak(_galat):
         return render_template("403.html"), 403
 
+    @app.errorhandler(500)
+    def galat_server(_galat):
+        return render_template("500.html"), 500
+
     @app.get("/")
     def beranda():
         return render_template("index.html")
@@ -965,11 +983,15 @@ def create_app(config=None):
             "FROM produk WHERE kode = ?", (kode,)).fetchone()
         if p is None:
             abort(404)
-        tujuan = conn.execute(
-            "SELECT k.nama_kebutuhan FROM aturan a "
+        baris = conn.execute(
+            "SELECT k.nama_kebutuhan, a.cf_pakar FROM aturan a "
             "JOIN kebutuhan k ON k.id_kebutuhan = a.id_kebutuhan "
             "JOIN produk pr ON pr.id_produk = a.id_produk "
             "WHERE pr.kode = ? ORDER BY a.cf_pakar DESC, k.kode", (kode,)).fetchall()
+        tujuan = []
+        for r in baris:
+            label, kelas = tingkat_cocok(r["cf_pakar"])
+            tujuan.append({"nama": r["nama_kebutuhan"], "label": label, "kelas": kelas})
         return render_template("detail_produk.html", p=p, tujuan=tujuan,
                                kode_f1=KODE_F1, info_rasa_f1=INFO_RASA_F1,
                                peringatan_produk_info=PERINGATAN_PRODUK_INFO)
@@ -1380,11 +1402,30 @@ def create_app(config=None):
     def admin_member():
         """Daftar member (hanya baca). Kata sandi tidak pernah ditampilkan."""
         daftar = db.get_db().execute(
-            "SELECT p.username, p.nama_tampilan, p.email, p.no_telp, p.dibuat, "
+            "SELECT p.id_pengguna, p.username, p.nama_tampilan, p.email, p.no_telp, p.dibuat, "
             "COUNT(k.id_konsultasi) AS jumlah_konsultasi FROM pengguna p "
             "LEFT JOIN konsultasi k ON k.id_pengguna = p.id_pengguna "
             "GROUP BY p.id_pengguna ORDER BY p.dibuat DESC, p.id_pengguna DESC").fetchall()
         return render_template("admin/member.html", daftar=daftar, tab_aktif="admin_member")
+
+    @app.get("/admin/member/<int:id_pengguna>")
+    @admin_required
+    def admin_member_detail(id_pengguna):
+        """Detail satu member (hanya baca) beserta riwayat konsultasinya."""
+        conn = db.get_db()
+        m = conn.execute(
+            "SELECT p.id_pengguna, p.username, p.nama_tampilan, p.email, p.no_telp, p.dibuat, "
+            "COUNT(k.id_konsultasi) AS jumlah_konsultasi FROM pengguna p "
+            "LEFT JOIN konsultasi k ON k.id_pengguna = p.id_pengguna "
+            "WHERE p.id_pengguna = ? GROUP BY p.id_pengguna", (id_pengguna,)).fetchone()
+        if m is None:
+            abort(404)
+        konsultasi = ringkas_konsultasi(conn, conn.execute(
+            "SELECT k.id_konsultasi, k.tanggal FROM konsultasi k "
+            "WHERE k.id_pengguna = ? ORDER BY k.tanggal DESC, k.id_konsultasi DESC",
+            (id_pengguna,)).fetchall())
+        return render_template("admin/detail_member.html", m=m, konsultasi=konsultasi,
+                               tab_aktif="admin_member")
 
     @app.get("/riwayat")
     @member_required

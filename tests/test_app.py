@@ -433,6 +433,29 @@ def test_detail_produk_kode_tidak_ada_404(client, jadi_member):
     assert client.get("/produk/TIDAKADA").status_code == 404
 
 
+def test_detail_produk_menampilkan_badge_tingkat(client, jadi_member):
+    """Tiap tujuan diberi badge tingkat kecocokan versi pemilik toko (tanpa persen)."""
+    jadi_member()
+    teks = client.get("/produk/P07").get_data(as_text=True)   # P07 punya aturan cf 0.6
+    assert "badge-tingkat" in teks
+    assert "Sesuai" in teks
+    assert "Berdasarkan pengalaman pemilik toko" in teks
+    assert "%" not in teks.split("Cocok untuk tujuan")[1].split("Mulai konsultasi")[0]
+
+
+def test_halaman_500(app):
+    """Kesalahan server menampilkan halaman 500 yang ramah, bukan jejak galat."""
+    @app.route("/_uji-boom")
+    def _boom():
+        raise RuntimeError("meledak")
+    app.config["PROPAGATE_EXCEPTIONS"] = False
+    resp = app.test_client().get("/_uji-boom")
+    assert resp.status_code == 500
+    teks = resp.get_data(as_text=True)
+    assert "500" in teks
+    assert "Terjadi kesalahan" in teks
+
+
 def test_tentang_terbuka_untuk_umum(client):
     resp = client.get("/tentang")
     assert resp.status_code == 200

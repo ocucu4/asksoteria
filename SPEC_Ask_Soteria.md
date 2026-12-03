@@ -496,7 +496,8 @@ Navigasi: tamu melihat "Daftar" dan "Masuk" serta sisa percobaan; member melihat
 | `/admin/kebutuhan` | GET, POST | Daftar, tambah, ubah kebutuhan |
 | `/admin/aturan` | GET, POST | Daftar, tambah, ubah, hapus aturan beserta CF pakar |
 | `/admin/riwayat` | GET | Daftar 50 konsultasi terakhir dari **semua** pengguna (kolom pemilik: username member atau "Tamu"); klik untuk melihat detail pilihan dan hasil |
-| `/admin/member` | GET | Daftar member (hanya baca): username, nama tampilan, email, nomor telepon, tanggal daftar, jumlah konsultasi. Kata sandi tidak pernah ditampilkan. |
+| `/admin/member` | GET | Daftar member (hanya baca): username, nama tampilan, email, nomor telepon, tanggal daftar, jumlah konsultasi. Kata sandi tidak pernah ditampilkan. Username tertaut ke halaman detail. |
+| `/admin/member/<id>` | GET | Detail satu member (hanya baca): data kontak lengkap dan riwayat konsultasinya (tiap baris tertaut ke detail di `/admin/riwayat`). |
 
 Semua route `/admin/*` (kecuali login) dilindungi: tanpa sesi login → arahkan ke `/admin/login`.
 

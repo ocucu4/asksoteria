@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_ikon.html" import ikon %}
+{% block judul %}Member: {{ m.username }}{% endblock %}
+{% block judul_admin %}Member{% endblock %}
+{% block isi_admin %}
+<section class="admin detail-member">
+  {% include "admin/_tab.html" %}
+
+  <p class="detail-member__kembali">
+    <a href="{{ url_for('admin_member') }}">{{ ikon('panah-kiri', 'ikon--kecil') }}<span>Kembali ke daftar member</span></a>
+  </p>
+
+  <div class="detail-member__banner">
+    <span class="detail-member__avatar" aria-hidden="true">{{ (m.nama_tampilan or m.username)[:1]|upper }}</span>
+    <div>
+      <h2 class="detail-member__nama">{{ m.nama_tampilan or m.username }}</h2>
+      <p class="detail-member__meta">@{{ m.username }} · member sejak {{ m.dibuat|tanggal_singkat }}</p>
+    </div>
+  </div>
+
+  <dl class="detail-member__data">
+    <div><dt>Email</dt><dd>{{ m.email }}</dd></div>
+    <div><dt>Nomor telepon</dt><dd>+{{ m.no_telp }}</dd></div>
+    <div><dt>Tanggal daftar</dt><dd>{{ m.dibuat|tanggal }}</dd></div>
+    <div><dt>Jumlah konsultasi</dt><dd>{{ m.jumlah_konsultasi }}</dd></div>
+  </dl>
+
+  <h3 class="detail-member__subjudul">Riwayat konsultasi</h3>
+  {% if konsultasi %}
+    <div class="tabel-gulir" tabindex="0" role="region" aria-label="Riwayat konsultasi member">
+      <table class="tabel tabel--admin">
+        <thead>
+          <tr>
+            <th scope="col">Tanggal</th>
+            <th scope="col">Tujuan</th>
+            <th scope="col">Produk teratas</th>
+            <th scope="col"><span class="sr-only">Aksi</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for k in konsultasi %}
+            <tr>
+              <td>{{ k.tanggal|tanggal }}</td>
+              <td>{{ k.kebutuhan|join(', ') or "-" }}</td>
+              <td>{% if k.teratas %}{{ k.teratas.nama_produk }}{% else %}-{% endif %}</td>
+              <td><a class="tombol tombol--halus tombol--kecil" href="{{ url_for('admin_riwayat') }}?id={{ k.id }}">Lihat</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="detail-member__kosong">Member ini belum pernah melakukan konsultasi.</p>
+  {% endif %}
+
+  <p class="detail-member__catatan">Data kontak hanya untuk layanan Rumah Sehat Soteria dan tidak boleh dibagikan ke pihak lain. Halaman ini hanya untuk dibaca.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block judul %}Terjadi kesalahan{% endblock %}
+{% block isi %}
+<section class="halaman-kosong">
+  <p class="halaman-kosong__kode" aria-hidden="true">500</p>
+  <h1>Terjadi kesalahan</h1>
+  <p>Maaf, ada gangguan di sisi server kami. Silakan coba beberapa saat lagi.</p>
+  <div class="batas-tamu__aksi">
+    <a class="tombol tombol--utama" href="{{ url_for('beranda') }}">Kembali ke beranda</a>
+  </div>
+</section>
+{% endblock %}
