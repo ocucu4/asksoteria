@@ -38,7 +38,6 @@ def test_beranda_tampil(client):
     assert "Ask Soteria" in teks
     for tombol in ("Daftar", "Masuk", "Coba sebagai Tamu (5 kali)"):
         assert tombol in teks
-    assert "Produk ini bukan obat." in teks
 
 
 # ---------------------------------------------------------------------------

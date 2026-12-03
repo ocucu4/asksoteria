@@ -2271,15 +2271,6 @@ button.dash-grafik__chip:focus-visible { outline: var(--garis-fokus) solid var(-
 }
 .kaki__tautan { display: flex; flex-wrap: wrap; gap: 26px; }
 .kaki__hak { margin: 0; font-size: var(--teks-13); }
-.kaki__disclaimer {
-  margin: var(--j-4) 0 0;
-  padding-top: var(--j-4);
-  border-top: var(--garis-tipis) solid rgba(255, 255, 255, .14);
-  font-size: var(--teks-12);
-  line-height: 1.5;
-  max-width: 80ch;
-  opacity: .72;
-}
 .kaki a { color: inherit; display: inline-flex; align-items: center; min-height: var(--target-min); text-decoration: none; }
 .kaki__tautan a:hover, .kaki__merek:hover { color: #FFFFFF; }
 
