@@ -1049,7 +1049,7 @@ def create_app(config=None):
         if check_password_hash(hash_cek, sandi) and akun:
             mulai_sesi_member(akun["id_pengguna"])
             flash("Anda berhasil masuk.", "berhasil")
-            return redirect(url_for("konsultasi"))
+            return redirect(url_for("beranda"))
         # Pesan sama untuk username tidak ada maupun kata sandi salah.
         return render_template("masuk.html", identitas=identitas,
                                galat=PESAN_LOGIN_GAGAL), 401

@@ -11,6 +11,7 @@
       <h2>Konsultasi {{ detail.tanggal|tanggal }}</h2>
       <p>Pemilik: {{ detail.username or "Tamu" }}</p>
     </header>
+    {% set tampilkan_perhitungan = true %}
     {% include "_hasil_isi.html" %}
   {% else %}
     <div class="admin-bar-aksi">

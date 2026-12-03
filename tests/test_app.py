@@ -286,13 +286,16 @@ def test_rincian_tersimpan_sebagai_json(client, jadi_tamu, sql):
     ]
 
 
-def test_skenario_35_hasil_lama_tampil_apa_adanya_setelah_aturan_diubah(client, jadi_tamu, sql):
+def test_skenario_35_hasil_lama_tampil_apa_adanya_setelah_aturan_diubah(client, jadi_tamu, jadi_admin, sql):
     jadi_tamu()
     alamat = kirim(client, {"K01": "sangat", "K05": "butuh"}, ikuti=False).headers["Location"]
+    id_k = re.search(r"/hasil/(\d+)", alamat).group(1)
     # Admin kemudian mengubah CF aturan dan nama kebutuhan.
     sql("UPDATE aturan SET cf_pakar = 0.4")
     sql("UPDATE kebutuhan SET nama_kebutuhan = 'Nama baru' WHERE kode = 'K05'")
-    teks = client.get(alamat).get_data(as_text=True)
+    # Perhitungan rinci kini hanya di detail admin (pakar), bukan di halaman pengguna.
+    jadi_admin()
+    teks = client.get(f"/admin/riwayat?id={id_k}").get_data(as_text=True)
     p03 = bagian_perhitungan(teks, "P03")
     assert "0,8 + 0,48 × (1 − 0,8) = 0,896" in p03
     assert "Melancarkan pencernaan (sulit BAB) (Butuh) →" in p03
@@ -310,9 +313,30 @@ def bagian_perhitungan(html, kode):
     return html[awal:akhir]
 
 
-def test_lihat_perhitungan_aloe_vera(client, jadi_tamu):
+def perhitungan_admin(client, jadi_admin, pilihan):
+    """Kirim konsultasi (sebagai tamu), lalu ambil detail admin yang memuat perhitungan.
+
+    Perhitungan CF kini hanya tampil untuk admin (pakar), tidak untuk pengguna/member.
+    """
+    alamat = kirim(client, pilihan, ikuti=False).headers["Location"]
+    id_k = re.search(r"/hasil/(\d+)", alamat).group(1)
+    jadi_admin()
+    return client.get(f"/admin/riwayat?id={id_k}").get_data(as_text=True)
+
+
+def test_perhitungan_disembunyikan_dari_pengguna(client, jadi_tamu, jadi_admin):
+    """'Lihat perhitungan' tak muncul di halaman hasil pengguna, tapi tetap ada untuk admin."""
     jadi_tamu()
-    teks = kirim(client, {"K01": "sangat", "K05": "butuh"}).get_data(as_text=True)
+    alamat = kirim(client, {"K01": "sangat"}, ikuti=False).headers["Location"]
+    id_k = re.search(r"/hasil/(\d+)", alamat).group(1)
+    assert "Lihat perhitungan" not in client.get(alamat).get_data(as_text=True)
+    jadi_admin()
+    assert "Lihat perhitungan" in client.get(f"/admin/riwayat?id={id_k}").get_data(as_text=True)
+
+
+def test_lihat_perhitungan_aloe_vera(client, jadi_tamu, jadi_admin):
+    jadi_tamu()
+    teks = perhitungan_admin(client, jadi_admin, {"K01": "sangat", "K05": "butuh"})
     assert '<details class="perhitungan">' in teks
     assert "Lihat perhitungan</summary>" in teks
     p03 = bagian_perhitungan(teks, "P03")
@@ -329,9 +353,9 @@ def test_lihat_perhitungan_aloe_vera(client, jadi_tamu):
     assert p03.index("Menurunkan berat badan") < p03.index("Melancarkan pencernaan")
 
 
-def test_perhitungan_urut_sama_dengan_hasil_dan_lengkap(client, jadi_tamu):
+def test_perhitungan_urut_sama_dengan_hasil_dan_lengkap(client, jadi_tamu, jadi_admin):
     jadi_tamu()
-    teks = kirim(client, {"K01": "sangat", "K05": "butuh"}).get_data(as_text=True)
+    teks = perhitungan_admin(client, jadi_admin, {"K01": "sangat", "K05": "butuh"})
     urutan = re.findall(r'class="perhitungan__produk" data-kode="(P\d+)"', teks)
     assert urutan == urutan_produk(teks) == ["P01", "P03", "P05", "P06", "P10", "P09", "P04", "P02"]
     p06 = bagian_perhitungan(teks, "P06")
@@ -339,10 +363,10 @@ def test_perhitungan_urut_sama_dengan_hasil_dan_lengkap(client, jadi_tamu):
     assert "0,8 = 80,0% (Sesuai)" in p06
 
 
-def test_perhitungan_tiga_kebutuhan(client, jadi_tamu):
+def test_perhitungan_tiga_kebutuhan(client, jadi_tamu, jadi_admin):
     # Kasus 12.1 no. 4: P01 = 0,984 dari tiga aturan.
     jadi_tamu()
-    teks = kirim(client, {"K01": "sangat", "K03": "sangat", "K04": "sangat"}).get_data(as_text=True)
+    teks = perhitungan_admin(client, jadi_admin, {"K01": "sangat", "K03": "sangat", "K04": "sangat"})
     p01 = bagian_perhitungan(teks, "P01")
     assert p01.count("<tr>") == 3 + 1 + 1  # 3 baris aturan + kepala + kaki tabel
     assert "0,8 + 0,8 × (1 − 0,8) = 0,96" in p01
@@ -350,10 +374,10 @@ def test_perhitungan_tiga_kebutuhan(client, jadi_tamu):
     assert "0,992 = 99,2% (Sangat Sesuai)" in p01
 
 
-def test_perhitungan_tidak_tampil_bila_tanpa_hasil(client, jadi_tamu, sql):
+def test_perhitungan_tidak_tampil_bila_tanpa_hasil(client, jadi_tamu, jadi_admin, sql):
     sql("INSERT INTO kebutuhan (kode, nama_kebutuhan) VALUES ('K09', 'Tujuan tanpa aturan')")
     jadi_tamu()
-    teks = kirim(client, {"K09": "butuh"}).get_data(as_text=True)
+    teks = perhitungan_admin(client, jadi_admin, {"K09": "butuh"})
     assert "Lihat perhitungan" not in teks
 
 
@@ -677,7 +701,7 @@ def test_masuk_dengan_username_atau_email(client, identitas):
     keluar_sesi(client)
     resp = masuk(client, identitas, "rahasia123")
     assert resp.status_code == 302
-    assert resp.headers["Location"].endswith("/konsultasi")
+    assert resp.headers["Location"].endswith("/")      # member diarahkan ke beranda, bukan konsultasi
 
 
 @pytest.mark.parametrize("identitas, sandi", [("siti_01", "salah12345"), ("tidakada", "rahasia123")])
@@ -741,7 +765,7 @@ def test_riwayat_terbaru_di_atas_dan_detail_bisa_dibuka(client, sql):
     assert detail.status_code == 200
     isi = detail.get_data(as_text=True)
     assert "Collagen Plus Powder (Kolagen)" in isi
-    assert "Lihat perhitungan" in isi
+    assert "Lihat perhitungan" not in isi      # perhitungan CF kini hanya untuk admin
     assert "bukan nasihat medis" in isi
 
 

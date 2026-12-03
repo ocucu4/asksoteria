@@ -55,7 +55,7 @@
   </aside>
 {% endif %}
 
-{% if kartu %}
+{% if kartu and tampilkan_perhitungan|default(false) %}
   <details class="perhitungan">
     <summary class="perhitungan__judul">Lihat perhitungan</summary>
     <div class="perhitungan__isi">
