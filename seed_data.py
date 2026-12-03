@@ -122,66 +122,65 @@ CF_COCOK = 0.6
 CF_KADANG_COCOK = 0.4
 
 # (kode_kebutuhan, kode_produk, cf_pakar) — bagian 6.2
+# Nilai CF pakar disesuaikan dengan fungsi utama tiap produk (tidak lagi seragam),
+# sehingga produk yang paling relevan dengan tujuan muncul lebih dulu berdasarkan CF saja.
 # Diperbarui berdasarkan form verifikasi pemilik (Vonny) pada 13 November 2026.
-# Semua dinilai "Cocok sekali" oleh pemilik kecuali PPP (P07) yang CF-nya 0.6
-# karena bersifat tambahan (keputusan bersama pemilik dan pengembang).
 ATURAN = [
     # K01 — Menurunkan berat badan
-    ("K01", "P01", CF_COCOK_SEKALI),
-    ("K01", "P02", CF_COCOK_SEKALI),
-    ("K01", "P03", CF_COCOK_SEKALI),
-    ("K01", "P04", CF_COCOK_SEKALI),
-    ("K01", "P05", CF_COCOK_SEKALI),
-    ("K01", "P06", CF_COCOK_SEKALI),
-    ("K01", "P07", CF_COCOK),         # PPP — tambahan
-    ("K01", "P09", CF_COCOK_SEKALI),
-    ("K01", "P10", CF_COCOK_SEKALI),
+    ("K01", "P01", 0.9),
+    ("K01", "P02", 0.9),
+    ("K01", "P03", 0.2),
+    ("K01", "P04", 0.6),
+    ("K01", "P05", 0.3),
+    ("K01", "P06", 0.2),
+    ("K01", "P07", 0.6),         # PPP — tambahan
+    ("K01", "P09", 0.8),
+    ("K01", "P10", 0.2),
     # K02 — Menaikkan berat badan
-    ("K02", "P01", CF_COCOK_SEKALI),
-    ("K02", "P03", CF_COCOK_SEKALI),
-    ("K02", "P04", CF_COCOK_SEKALI),
-    ("K02", "P05", CF_COCOK_SEKALI),
-    ("K02", "P07", CF_COCOK),         # PPP — tambahan
-    ("K02", "P09", CF_COCOK_SEKALI),
+    ("K02", "P01", 0.9),
+    ("K02", "P03", 0.2),
+    ("K02", "P04", 0.6),
+    ("K02", "P05", 0.3),
+    ("K02", "P07", 0.6),         # PPP — tambahan
+    ("K02", "P09", 0.9),
     # K03 — Menjaga berat badan
-    ("K03", "P01", CF_COCOK_SEKALI),
-    ("K03", "P02", CF_COCOK_SEKALI),
-    ("K03", "P03", CF_COCOK_SEKALI),
-    ("K03", "P04", CF_COCOK_SEKALI),
-    ("K03", "P05", CF_COCOK_SEKALI),
-    ("K03", "P06", CF_COCOK_SEKALI),
-    ("K03", "P07", CF_COCOK),         # PPP — tambahan
-    ("K03", "P08", CF_COCOK_SEKALI),
-    ("K03", "P09", CF_COCOK_SEKALI),
-    ("K03", "P10", CF_COCOK_SEKALI),
+    ("K03", "P01", 0.9),
+    ("K03", "P02", 0.8),
+    ("K03", "P03", 0.2),
+    ("K03", "P04", 0.6),
+    ("K03", "P05", 0.3),
+    ("K03", "P06", 0.2),
+    ("K03", "P07", 0.6),         # PPP — tambahan
+    ("K03", "P08", 0.6),
+    ("K03", "P09", 0.8),
+    ("K03", "P10", 0.3),
     # K04 — Hidup sehat saja
-    ("K04", "P01", CF_COCOK_SEKALI),
-    ("K04", "P02", CF_COCOK_SEKALI),
-    ("K04", "P03", CF_COCOK_SEKALI),
-    ("K04", "P04", CF_COCOK_SEKALI),
-    ("K04", "P05", CF_COCOK_SEKALI),
-    ("K04", "P06", CF_COCOK_SEKALI),
-    ("K04", "P07", CF_COCOK),         # PPP — tambahan
-    ("K04", "P08", CF_COCOK_SEKALI),
-    ("K04", "P09", CF_COCOK_SEKALI),
+    ("K04", "P01", 0.8),
+    ("K04", "P02", 0.6),
+    ("K04", "P03", 0.4),
+    ("K04", "P04", 0.6),
+    ("K04", "P05", 0.4),
+    ("K04", "P06", 0.3),
+    ("K04", "P07", 0.6),         # PPP — tambahan
+    ("K04", "P08", 0.8),
+    ("K04", "P09", 0.7),
     # K05 — Melancarkan pencernaan (sulit BAB)
-    ("K05", "P01", CF_COCOK_SEKALI),
-    ("K05", "P03", CF_COCOK_SEKALI),
-    ("K05", "P05", CF_COCOK_SEKALI),
+    ("K05", "P01", 0.4),
+    ("K05", "P03", 0.9),
+    ("K05", "P05", 0.9),
     # K06 — Menjaga persendian
-    ("K06", "P01", CF_COCOK_SEKALI),
-    ("K06", "P06", CF_COCOK_SEKALI),
-    ("K06", "P08", CF_COCOK_SEKALI),
-    ("K06", "P09", CF_COCOK_SEKALI),
+    ("K06", "P01", 0.3),
+    ("K06", "P06", 0.9),
+    ("K06", "P08", 0.9),
+    ("K06", "P09", 0.4),
     # K07 — Merawat kulit
-    ("K07", "P01", CF_COCOK_SEKALI),
-    ("K07", "P03", CF_COCOK_SEKALI),
-    ("K07", "P05", CF_COCOK_SEKALI),
-    ("K07", "P06", CF_COCOK_SEKALI),
-    ("K07", "P09", CF_COCOK_SEKALI),
+    ("K07", "P01", 0.3),
+    ("K07", "P05", 0.3),
+    ("K07", "P06", 0.9),
+    ("K07", "P09", 0.3),
     # K08 — Menambah energi
-    ("K08", "P01", CF_COCOK_SEKALI),
-    ("K08", "P04", CF_COCOK_SEKALI),
-    ("K08", "P09", CF_COCOK_SEKALI),
-    ("K08", "P11", CF_COCOK_SEKALI),
+    ("K08", "P01", 0.6),
+    ("K08", "P04", 0.9),
+    ("K08", "P09", 0.7),
+    ("K08", "P11", 0.9),
 ]

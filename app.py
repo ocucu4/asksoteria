@@ -48,6 +48,7 @@ KODE_F1 = "P01"
 KODE_PPP = "P07"
 KEBUTUHAN_PEMICU_PPP = {"K01", "K02", "K03"}
 BATAS_TAMPIL_HASIL = 5  # Jumlah produk teratas yang ditampilkan ke pengguna/member.
+THRESHOLD_CF_MINIMUM = 0.5  # CF gabungan minimum agar produk ikut ditampilkan ke pengguna/member.
 TEKS_PPP = ("Tambahan opsional: Personalized Protein Powder (PPP) dapat dicampurkan ke dalam "
             "shake. Tanyakan ke penjual untuk takarannya.")
 
@@ -591,9 +592,11 @@ def muat_tampilan_konsultasi(conn, id_konsultasi, batas=None):
     Dipakai oleh /hasil/<id> dan /riwayat/<id>. Tidak menghitung ulang CF, sehingga
     perubahan aturan oleh admin tidak mengubah hasil konsultasi yang sudah lalu.
 
-    batas membatasi jumlah kartu produk yang ditampilkan (produk CF tertinggi lebih dulu,
-    urutan sudah tersimpan). Hanya memengaruhi tampilan; perhitungan dan data tersimpan
-    tidak berubah. None berarti menampilkan semua.
+    batas membatasi jumlah kartu produk yang ditampilkan ke pengguna/member: produk dengan CF
+    gabungan di bawah THRESHOLD_CF_MINIMUM dibuang, sisanya diurutkan menurut CF gabungan (turun)
+    lalu dipotong n teratas. Hanya memengaruhi URUTAN & JUMLAH yang DITAMPILKAN; perhitungan CF
+    dan data tersimpan tidak berubah. batas None (mis. tampilan admin) menampilkan semua apa
+    adanya (urutan tersimpan).
     """
     detail = conn.execute(
         "SELECT k.kode, k.nama_kebutuhan, d.cf_user FROM detail_konsultasi d "
@@ -633,9 +636,11 @@ def muat_tampilan_konsultasi(conn, id_konsultasi, batas=None):
         and ppp is not None
     )
 
-    # Batasi jumlah kartu yang ditampilkan (mis. 5 teratas) tanpa mengubah perhitungan.
+    # Untuk tampilan pengguna/member: buang produk di bawah ambang CF, urutkan menurut CF
+    # gabungan (turun), lalu ambil n teratas. Tidak mengubah perhitungan maupun data tersimpan.
     if batas is not None:
-        kartu = kartu[:batas]
+        kartu = [k for k in kartu if k["cf"] >= THRESHOLD_CF_MINIMUM]
+        kartu = sorted(kartu, key=lambda k: -k["cf"])[:batas]
 
     return {"ringkasan": ringkasan, "kartu": kartu, "tampil_ppp": tampil_ppp,
             "pesan_kosong": PESAN_TIDAK_ADA_HASIL, "teks_ppp": TEKS_PPP}

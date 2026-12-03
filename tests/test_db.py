@@ -31,7 +31,7 @@ def test_sembilan_tabel_dibuat(conn):
 def test_data_awal_sesuai_spec(conn):
     assert hitung(conn, "kebutuhan") == 8
     assert hitung(conn, "produk") == 11
-    assert hitung(conn, "aturan") == 50
+    assert hitung(conn, "aturan") == 49
     jenis = dict(conn.execute("SELECT kode, jenis FROM produk"))
     assert jenis["P07"] == "tambahan"
     assert jenis["P08"] == "rekomendasi"
@@ -58,7 +58,7 @@ def test_init_db_idempoten(tmp_path):
         db.init_db(path)
     c = db.sambung(path)
     try:
-        assert (hitung(c, "kebutuhan"), hitung(c, "produk"), hitung(c, "aturan")) == (8, 11, 50)
+        assert (hitung(c, "kebutuhan"), hitung(c, "produk"), hitung(c, "aturan")) == (8, 11, 49)
     finally:
         c.close()
 
@@ -73,7 +73,7 @@ def test_init_db_tidak_mengembalikan_aturan_yang_dihapus_admin(tmp_path):
     db.init_db(path)
     c = db.sambung(path)
     try:
-        assert hitung(c, "aturan") == 49
+        assert hitung(c, "aturan") == 48
     finally:
         c.close()
 
