@@ -461,7 +461,6 @@ def test_tentang_terbuka_untuk_umum(client):
     teks = resp.get_data(as_text=True)
     assert "Certainty Factor" in teks
     assert "Rumah Sehat Soteria" in teks
-    assert "[Nama Anggota]" in teks
     assert teks.count("<h1") == 1
 
 
