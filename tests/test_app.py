@@ -85,7 +85,8 @@ def test_skenario_1_aloe_vera_pertama(client, jadi_tamu):
     resp = kirim(client, {"K01": "sangat", "K05": "butuh"})
     assert resp.status_code == 200
     teks = resp.get_data(as_text=True)
-    assert urutan_produk(teks) == ["P01", "P03", "P05", "P06", "P10", "P09", "P04", "P02"]
+    # Pengguna hanya melihat 5 produk teratas (urut CF turun), bukan seluruh daftar.
+    assert urutan_produk(teks) == ["P01", "P03", "P05", "P06", "P10"]
     kartu_pertama = teks[teks.index('data-kode="P01"'):teks.index('data-kode="P03"')]
     assert "Formula 1 (Shake)" in kartu_pertama
     assert "89,6%" in kartu_pertama
@@ -179,10 +180,12 @@ def test_skenario_9_produk_tambahan_dan_info_tidak_dihitung(client, jadi_tamu, s
         "WHERE k.kode = 'K08' AND p.kode IN ('P07', 'P08')")
     jadi_tamu()
     semua = {f"K0{i}": "sangat" for i in range(1, 9)}
-    teks = kirim(client, semua).get_data(as_text=True)
-    assert "P07" not in urutan_produk(teks)
-    # P08 is now "rekomendasi", so it appears in results.
-    assert "P08" in urutan_produk(teks)
+    kirim(client, semua)
+    # Diperiksa dari data tersimpan, bukan tampilan (tampilan dibatasi 5 produk teratas).
+    produk_hasil = [r[0] for r in sql(
+        "SELECT p.kode FROM hasil_konsultasi h JOIN produk p USING (id_produk)")]
+    assert "P07" not in produk_hasil          # PPP (tambahan) tidak ikut dihitung
+    assert "P08" in produk_hasil              # P08 kini rekomendasi, ikut dihitung
     jenis = sql("SELECT DISTINCT p.jenis FROM hasil_konsultasi h JOIN produk p USING (id_produk)")
     assert [r[0] for r in jenis] == ["rekomendasi"]
 
@@ -223,7 +226,7 @@ def test_skenario_33_muat_ulang_hasil_tidak_menggandakan_data(client, jadi_tamu,
     for _ in range(3):  # pengguna menekan muat ulang tiga kali
         ulang = client.get(alamat)
         assert ulang.status_code == 200
-        assert urutan_produk(ulang.get_data(as_text=True)) == ["P01", "P03", "P05", "P06", "P10", "P09", "P04", "P02"]
+        assert urutan_produk(ulang.get_data(as_text=True)) == ["P01", "P03", "P05", "P06", "P10"]
     assert jumlah(sql, "konsultasi") == 1
     assert jumlah(sql, "detail_konsultasi") == 2
     assert jumlah(sql, "hasil_konsultasi") == 8

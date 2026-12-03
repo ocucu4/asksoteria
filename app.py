@@ -47,6 +47,7 @@ TINGKAT_BAWAAN = "butuh"
 KODE_F1 = "P01"
 KODE_PPP = "P07"
 KEBUTUHAN_PEMICU_PPP = {"K01", "K02", "K03"}
+BATAS_TAMPIL_HASIL = 5  # Jumlah produk teratas yang ditampilkan ke pengguna/member.
 TEKS_PPP = ("Tambahan opsional: Personalized Protein Powder (PPP) dapat dicampurkan ke dalam "
             "shake. Tanyakan ke penjual untuk takarannya.")
 
@@ -584,11 +585,15 @@ def susun_perhitungan(rincian):
     return baris
 
 
-def muat_tampilan_konsultasi(conn, id_konsultasi):
+def muat_tampilan_konsultasi(conn, id_konsultasi, batas=None):
     """Menyusun data halaman hasil dari data tersimpan (bagian 9.3), apa adanya.
 
     Dipakai oleh /hasil/<id> dan /riwayat/<id>. Tidak menghitung ulang CF, sehingga
     perubahan aturan oleh admin tidak mengubah hasil konsultasi yang sudah lalu.
+
+    batas membatasi jumlah kartu produk yang ditampilkan (produk CF tertinggi lebih dulu,
+    urutan sudah tersimpan). Hanya memengaruhi tampilan; perhitungan dan data tersimpan
+    tidak berubah. None berarti menampilkan semua.
     """
     detail = conn.execute(
         "SELECT k.kode, k.nama_kebutuhan, d.cf_user FROM detail_konsultasi d "
@@ -627,6 +632,11 @@ def muat_tampilan_konsultasi(conn, id_konsultasi):
         and bool(KEBUTUHAN_PEMICU_PPP & {d["kode"] for d in detail})
         and ppp is not None
     )
+
+    # Batasi jumlah kartu yang ditampilkan (mis. 5 teratas) tanpa mengubah perhitungan.
+    if batas is not None:
+        kartu = kartu[:batas]
+
     return {"ringkasan": ringkasan, "kartu": kartu, "tampil_ppp": tampil_ppp,
             "pesan_kosong": PESAN_TIDAK_ADA_HASIL, "teks_ppp": TEKS_PPP}
 
@@ -952,7 +962,8 @@ def create_app(config=None):
         if cari_konsultasi_milik_pengunjung(conn, id_konsultasi) is None:
             abort(404)
         return render_template("hasil.html", adalah_tamu=g.member is None,
-                               **muat_tampilan_konsultasi(conn, id_konsultasi))
+                               **muat_tampilan_konsultasi(conn, id_konsultasi,
+                                                          batas=BATAS_TAMPIL_HASIL))
 
     @app.get("/produk")
     def produk():
@@ -1446,7 +1457,8 @@ def create_app(config=None):
         if konsul is None:
             abort(404)
         return render_template("riwayat.html", daftar=None, detail=konsul,
-                               **muat_tampilan_konsultasi(conn, id_konsultasi))
+                               **muat_tampilan_konsultasi(conn, id_konsultasi,
+                                                          batas=BATAS_TAMPIL_HASIL))
 
     return app
 
