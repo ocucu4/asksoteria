@@ -65,15 +65,6 @@
   <title>{% block judul %}Ask Soteria{% endblock %} · Ask Soteria</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  {% if adalah_cangkang_admin %}
-  <script>
-    try {
-      if (localStorage.getItem("asksoteria_admin_tema") === "gelap") {
-        document.documentElement.setAttribute("data-tema", "gelap");
-      }
-    } catch (e) {}
-  </script>
-  {% endif %}
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body class="{% if adalah_cangkang_admin %}badan-admin{% endif %}">
@@ -120,10 +111,6 @@
             <h1 class="admin-atas__h1">{% block judul_admin %}Admin{% endblock %}</h1>
           </div>
           <div class="admin-atas__kanan">
-            <button type="button" class="admin-ikon-bulat" data-ganti-tema aria-label="Ganti tema gelap/terang" title="Ganti tema gelap/terang" hidden>
-              <span class="ikon-tema-gelap">{{ ikon('bulan', 'ikon--kecil') }}</span>
-              <span class="ikon-tema-terang">{{ ikon('matahari', 'ikon--kecil') }}</span>
-            </button>
             <div class="admin-profil-pil">
               <span class="admin-profil-pil__titik" aria-hidden="true"></span>
               <span>Admin: {{ admin.username }}</span>

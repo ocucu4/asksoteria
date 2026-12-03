@@ -62,22 +62,6 @@
     aturTampil();
   }
 
-  // Admin: pengalih tema terang/gelap.
-  var tombolTema = document.querySelector("[data-ganti-tema]");
-  if (tombolTema) {
-    tombolTema.hidden = false;
-    tombolTema.addEventListener("click", function () {
-      var gelap = document.documentElement.getAttribute("data-tema") === "gelap";
-      if (gelap) {
-        document.documentElement.removeAttribute("data-tema");
-        try { localStorage.removeItem("asksoteria_admin_tema"); } catch (e) {}
-      } else {
-        document.documentElement.setAttribute("data-tema", "gelap");
-        try { localStorage.setItem("asksoteria_admin_tema", "gelap"); } catch (e) {}
-      }
-    });
-  }
-
   // Admin: modal form Tambah / Ubah.
   document.querySelectorAll("[data-modal-admin]").forEach(function (modal) {
     var id = modal.getAttribute("id");

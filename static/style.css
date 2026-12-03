@@ -1,8 +1,7 @@
 /* ==========================================================================
    Ask Soteria — Gaya tampilan SayBriefly (Figma)
    Semua warna, ukuran, jarak, radius, bayangan, dan durasi berasal dari token
-   di :root (Light) dan [data-tema="gelap"] (Admin Dark Mode).
-   Tanpa font, ikon, atau pustaka dari internet.
+   di :root. Tanpa font, ikon, atau pustaka dari internet.
    ========================================================================== */
 
 :root {
@@ -151,41 +150,6 @@
   --lapis-flash: 40;
   --lapis-modal: 50;
   --redup: .55;
-}
-
-/* Mode Gelap Admin (Figma Dashboard — Admin — Dark) */
-[data-tema="gelap"] {
-  --latar: #10160C;
-  --permukaan: #1E2718;
-  --permukaan-redup: #323F28;
-  --permukaan-segmen: #1E2718;
-  --permukaan-pilih: #1E2D1A;
-  --permukaan-rumus: #24331C;
-  --teks: #E1E8D7;
-  --teks-redup: #C6CEBD;
-  --garis: #4C5A40;
-  --garis-halus: #38462E;
-  --garis-tegas: #667558;
-  --hijau-900: #F3F6EE;
-  --hijau-700: #A5D87D;
-  --hijau-100: #293621;
-  --lime: #759E5C;
-  --mint: #5FB0B0;
-  --teks-pada-hijau: #12180E;
-  --aksen: #E88B63;
-  --galat: #F0936D;
-  --galat-latar: #3C241B;
-  --peringatan: #F0DA7A;
-  --peringatan-latar: #2E2914;
-  --peringatan-garis: #574D24;
-  --berhasil-latar: #243B28;
-  --info-latar: #1C3536;
-  --admin-kartu-1: #1E2718;
-  --admin-kartu-2: #1E2718;
-  --admin-kartu-3: #1E2718;
-  --admin-kartu-4: #1E2718;
-  --admin-kartu-5: #1E2718;
-  --bayangan: 0 2px 10px rgba(0, 0, 0, .35);
 }
 
 /* ==========================================================================
@@ -1874,9 +1838,6 @@ body.badan-admin {
   cursor: pointer;
 }
 .admin-ikon-bulat:hover { background: var(--garis); }
-.ikon-tema-terang { display: none; }
-[data-tema="gelap"] .ikon-tema-gelap { display: none; }
-[data-tema="gelap"] .ikon-tema-terang { display: inline-flex; }
 
 .admin-profil-pil {
   display: inline-flex;
@@ -1980,14 +1941,17 @@ button.dash-grafik__chip {
   transition: background var(--cepat) ease, color var(--cepat) ease, border-color var(--cepat) ease;
 }
 button.dash-grafik__chip:hover { border-color: var(--hijau-900); color: var(--hijau-900); }
-button.dash-grafik__chip--aktif { border-color: var(--hijau-900); }
+button.dash-grafik__chip--aktif {
+  border-color: var(--hijau-900);
+  background: var(--hijau-900);
+  color: var(--teks-pada-hijau);
+}
 button.dash-grafik__chip:focus-visible { outline: var(--garis-fokus) solid var(--hijau-700); outline-offset: 2px; }
 
 /* Grafik interaktif */
 .dash-grafik { position: relative; margin: 0; }
 .dash-grafik__kanvas { display: block; width: 100%; height: 150px; color: #3E7D2E; }
 .dash-grafik__kanvas:empty { display: none; }
-[data-tema="gelap"] .dash-grafik__kanvas { color: #9FD98A; }
 .dash-grafik__titik { cursor: pointer; transition: r var(--cepat) ease; }
 .dash-grafik__sumbu { fill: var(--teks-redup); font-size: 11px; }
 .dash-grafik__tip {
@@ -2048,7 +2012,6 @@ button.dash-grafik__chip:focus-visible { outline: var(--garis-fokus) solid var(-
   font-weight: var(--berat-sedang);
   text-decoration: none;
 }
-[data-tema="gelap"] .ringkasan-admin__item { border-color: var(--garis); }
 .ringkasan-admin__item--1 { background: var(--admin-kartu-1); }
 .ringkasan-admin__item--2 { background: var(--admin-kartu-2); }
 .ringkasan-admin__item--3 { background: var(--admin-kartu-3); }
@@ -2089,7 +2052,6 @@ button.dash-grafik__chip:focus-visible { outline: var(--garis-fokus) solid var(-
   background: var(--admin-cangkang);
   color: #FCFAF5;
 }
-[data-tema="gelap"] .dash-cta { background: var(--permukaan-redup); }
 .dash-cta__lencana {
   padding: 5px 12px;
   border-radius: var(--radius-chip);
