@@ -35,10 +35,11 @@ PERINGATAN_SINGKAT = (
 )
 
 # Pilihan tingkat di form: nilai yang dikirim form -> label (CF-nya dari cf.TINGKAT_KEBUTUHAN).
+# Urutan menaik (kecil -> besar) agar segmen tampil "Sedikit butuh | Butuh | Sangat butuh".
 TINGKAT_FORM = {
-    "sangat": "Sangat butuh",
-    "butuh": "Butuh",
     "sedikit": "Sedikit butuh",
+    "butuh": "Butuh",
+    "sangat": "Sangat butuh",
 }
 TINGKAT_BAWAAN = "butuh"
 
