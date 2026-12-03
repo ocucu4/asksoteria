@@ -1664,6 +1664,46 @@ select.kolom__isian { cursor: pointer; }
 .kartu-produk__catatan { font-size: var(--teks-13); color: var(--teks-redup); padding-left: var(--j-3); border-left: 3px solid var(--lime); }
 .kartu-produk__peringatan { font-size: var(--teks-13); }
 
+/* Kartu produk yang bisa diklik (khusus member -> halaman detail) */
+.kartu-produk--taut { position: relative; transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease; }
+.kartu-produk--taut:hover { border-color: var(--hijau-700); box-shadow: var(--bayangan); transform: translateY(-2px); }
+.kartu-produk--taut:focus-within { outline: 2px solid var(--hijau-900); outline-offset: 2px; }
+.kartu-produk__judul-taut { color: inherit; text-decoration: none; }
+.kartu-produk__judul-taut::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-kartu); }
+.kartu-produk__judul-taut:focus-visible { outline: none; }
+.kartu-produk--taut:hover .kartu-produk__judul-taut { text-decoration: underline; }
+
+/* Halaman Detail Produk (khusus member) */
+.detail-produk { display: flex; flex-direction: column; gap: var(--j-5); }
+.detail-produk__kembali a { display: inline-flex; align-items: center; gap: var(--j-2); color: var(--teks); font-weight: var(--berat-tebal); text-decoration: none; font-size: var(--teks-15); }
+.detail-produk__kembali a:hover { text-decoration: underline; }
+.detail-produk__atas { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--j-5); align-items: start; }
+.detail-produk__foto {
+  display: flex; align-items: center; justify-content: center;
+  height: 280px; background: var(--lime); border-radius: var(--radius-kartu);
+}
+.detail-produk__foto img { max-width: 100%; max-height: 100%; object-fit: contain; padding: var(--j-4); }
+.detail-produk__foto .monogram { font-size: var(--teks-34); }
+.detail-produk__info { display: flex; flex-direction: column; gap: var(--j-3); }
+.detail-produk__nama { font-size: var(--teks-30); font-weight: var(--berat-tebal); color: var(--hijau-900); }
+.detail-produk__deskripsi { font-size: var(--teks-16); color: var(--hijau-900); line-height: 1.6; }
+.detail-produk__catatan { font-size: var(--teks-14); color: var(--teks-redup); padding-left: var(--j-3); border-left: 3px solid var(--lime); }
+.detail-produk__aksi { margin-top: var(--j-2); }
+.detail-produk__tujuan {
+  padding: var(--j-5); background: var(--permukaan);
+  border: var(--garis-tipis) solid var(--garis); border-radius: var(--radius-kartu);
+  display: flex; flex-direction: column; gap: var(--j-3);
+}
+.detail-produk__subjudul { font-size: var(--teks-22); font-weight: var(--berat-tebal); color: var(--hijau-900); }
+.detail-produk__tujuan-ket { font-size: var(--teks-14); color: var(--teks-redup); }
+.detail-produk__chips { display: flex; flex-wrap: wrap; gap: var(--j-2); list-style: none; padding: 0; margin: 0; }
+.chip--tujuan { background: var(--hijau-100); color: var(--hijau-900); }
+.detail-produk__peringatan { font-size: var(--teks-14); }
+
+@media (min-width: 768px) {
+  .detail-produk__atas { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: var(--j-6); }
+}
+
 /* Halaman Tentang (Figma 60:2 & 93:2) */
 .tentang-halaman { display: flex; flex-direction: column; gap: var(--j-6); }
 .tentang-tata { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; align-items: start; }

@@ -391,6 +391,48 @@ def test_produk_info_diberi_peringatan_dokter(client, jadi_member):
     assert "Konsultasikan dengan dokter" not in teks
 
 
+def test_katalog_member_punya_tautan_detail(client, jadi_member):
+    """Member melihat katalog dengan kartu yang bisa diklik ke halaman detail."""
+    jadi_member()
+    teks = client.get("/produk").get_data(as_text=True)
+    assert 'href="/produk/P01"' in teks
+    assert "kartu-produk--taut" in teks
+
+
+def test_katalog_tamu_dan_publik_tanpa_tautan_detail(client, jadi_tamu):
+    """Tamu maupun pengunjung publik tidak mendapat tautan ke detail produk."""
+    teks_publik = client.get("/produk").get_data(as_text=True)
+    assert 'href="/produk/P01"' not in teks_publik
+    assert "kartu-produk--taut" not in teks_publik
+    jadi_tamu()
+    teks_tamu = client.get("/produk").get_data(as_text=True)
+    assert 'href="/produk/P01"' not in teks_tamu
+
+
+def test_detail_produk_khusus_member(client, jadi_tamu):
+    """Publik dan tamu diarahkan ke /masuk; hanya member yang boleh membuka detail."""
+    assert client.get("/produk/P01").headers["Location"].endswith("/masuk")
+    jadi_tamu()
+    assert client.get("/produk/P01").headers["Location"].endswith("/masuk")
+
+
+def test_detail_produk_member_menampilkan_tujuan_cocok(client, jadi_member):
+    jadi_member()
+    resp = client.get("/produk/P01")
+    assert resp.status_code == 200
+    teks = resp.get_data(as_text=True)
+    assert "Formula 1 (Shake)" in teks
+    assert "Cocok untuk tujuan" in teks
+    assert "Menurunkan berat badan" in teks
+    assert 'href="/konsultasi"' in teks          # tombol "Mulai konsultasi"
+    assert teks.count("<h1") == 1
+
+
+def test_detail_produk_kode_tidak_ada_404(client, jadi_member):
+    jadi_member()
+    assert client.get("/produk/TIDAKADA").status_code == 404
+
+
 def test_tentang_terbuka_untuk_umum(client):
     resp = client.get("/tentang")
     assert resp.status_code == 200

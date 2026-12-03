@@ -435,7 +435,8 @@ Halaman yang memerlukan identitas (member **atau** tamu aktif):
 | `/konsultasi` | GET | Form: kebutuhan (dari database) dalam bentuk kartu/checkbox. Tiap kebutuhan yang dicentang menampilkan pilihan "Sangat butuh / Butuh / Sedikit butuh" (default: Butuh). Minimal 1 kebutuhan. Untuk tamu tampil "Sisa percobaan: X dari 5". |
 | `/hasil` | POST | Hitung CF dan simpan konsultasi (`id_pengguna` untuk member, `id_tamu` untuk tamu) beserta `rincian` perhitungan. Untuk tamu, `jumlah_coba` bertambah 1. Lalu arahkan ke `GET /hasil/<id>`. |
 | `/hasil/<id>` | GET | Tampilkan hasil konsultasi dari data tersimpan. **Hanya pemiliknya:** member dicocokkan dengan `id_pengguna`, tamu dengan `id_tamu` dari sesinya; selain itu 404. Memuat ulang halaman tidak menyimpan konsultasi baru. |
-| `/produk` | GET | Daftar semua produk (termasuk P07 dan P08) |
+| `/produk` | GET | Daftar semua produk (termasuk P07 dan P08). Untuk member, tiap kartu tertaut ke halaman detailnya. |
+| `/produk/<kode>` | GET | **Khusus member** (`member_required`): detail satu produk (foto, deskripsi, dan tujuan hidup sehat yang cocok dari basis aturan, tanpa skor persen). Publik dan tamu diarahkan ke `/masuk`. |
 
 Khusus member (wajib login member; tanpa login diarahkan ke `/masuk`):
 

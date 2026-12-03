@@ -950,6 +950,30 @@ def create_app(config=None):
                                info_rasa_f1=INFO_RASA_F1,
                                peringatan_produk_info=PERINGATAN_PRODUK_INFO)
 
+    @app.get("/produk/<kode>")
+    @member_required
+    def detail_produk(kode):
+        """Detail satu produk, KHUSUS member (tamu/publik tidak punya akses).
+
+        Menampilkan foto, deskripsi, dan tujuan hidup sehat yang cocok dengan produk
+        ini (dari basis aturan). Tanpa skor persen agar tidak menyesatkan di luar
+        konteks konsultasi; kecocokan sesungguhnya muncul dari hasil konsultasi.
+        """
+        conn = db.get_db()
+        p = conn.execute(
+            "SELECT kode, nama_produk, bentuk, deskripsi, jenis, foto "
+            "FROM produk WHERE kode = ?", (kode,)).fetchone()
+        if p is None:
+            abort(404)
+        tujuan = conn.execute(
+            "SELECT k.nama_kebutuhan FROM aturan a "
+            "JOIN kebutuhan k ON k.id_kebutuhan = a.id_kebutuhan "
+            "JOIN produk pr ON pr.id_produk = a.id_produk "
+            "WHERE pr.kode = ? ORDER BY a.cf_pakar DESC, k.kode", (kode,)).fetchall()
+        return render_template("detail_produk.html", p=p, tujuan=tujuan,
+                               kode_f1=KODE_F1, info_rasa_f1=INFO_RASA_F1,
+                               peringatan_produk_info=PERINGATAN_PRODUK_INFO)
+
     @app.get("/tentang")
     def tentang():
         return render_template("tentang.html")
