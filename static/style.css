@@ -709,7 +709,7 @@ main.wadah {
   padding: var(--j-7) max(var(--sisi-wadah), calc((100vw - var(--lebar-wadah)) / 2));
   background-color: var(--latar);
   background-image:
-    linear-gradient(90deg, rgba(252, 250, 245, .96) 0%, rgba(252, 250, 245, .92) 38%, rgba(252, 250, 245, .42) 64%, rgba(252, 250, 245, 0) 80%),
+    linear-gradient(90deg, rgba(252, 250, 245, .90) 0%, rgba(252, 250, 245, .78) 34%, rgba(252, 250, 245, .42) 58%, rgba(252, 250, 245, 0) 76%),
     url("img/hero.png");
   background-repeat: no-repeat;
   background-position: center right;
