@@ -1,14 +1,14 @@
 {% from "_ikon.html" import ikon %}
 {#- Tautan menu; menandai halaman aktif dengan aria-current. -#}
-{% macro tautan_menu(endpoint, label) -%}
-  <li><a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a></li>
+{% macro tautan_menu(endpoint, label, ikon_nama="") -%}
+  <li><a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{% if ikon_nama %}{{ ikon(ikon_nama, 'ikon--kecil') }}{% endif %}{{ label }}</a></li>
 {%- endmacro %}
 {#- Isi menu sesuai peran (admin, member, tamu, atau belum memilih). Dipakai menu lebar dan menu ponsel. -#}
 {% macro isi_menu() %}
   <ul class="menu__daftar">
     {% if admin %}
       <li class="menu__sapaan">Admin: {{ admin.username }}</li>
-      {{ tautan_menu('admin_dashboard', 'Halaman admin') }}
+      {{ tautan_menu('admin_dashboard', 'Halaman admin', 'grid') }}
       <li>
         <form method="post" action="{{ url_for('admin_logout') }}" class="menu__keluar">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -17,9 +17,9 @@
       </li>
     {% elif member %}
       <li class="menu__sapaan"><a class="menu__profil{% if request.endpoint == 'profil' %} menu__profil--aktif{% endif %}" href="{{ url_for('profil') }}"{% if request.endpoint == 'profil' %} aria-current="page"{% endif %}><span class="avatar-huruf" aria-hidden="true">{{ (member.nama_tampilan or member.username)[:1]|upper }}</span><span>Halo, {{ member.nama_tampilan or member.username }}</span></a></li>
-      {{ tautan_menu('konsultasi', 'Konsultasi') }}
-      {{ tautan_menu('riwayat', 'Riwayat Saya') }}
-      {{ tautan_menu('produk', 'Produk') }}
+      {{ tautan_menu('konsultasi', 'Konsultasi', 'atur') }}
+      {{ tautan_menu('riwayat', 'Riwayat Saya', 'riwayat') }}
+      {{ tautan_menu('produk', 'Produk', 'kotak') }}
       <li>
         <form method="post" action="{{ url_for('keluar') }}" class="menu__keluar">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -27,15 +27,15 @@
         </form>
       </li>
     {% elif tamu %}
-      {{ tautan_menu('konsultasi', 'Konsultasi') }}
-      {{ tautan_menu('produk', 'Produk') }}
-      <li><a class="menu__cta"{% if request.endpoint == 'daftar' %} aria-current="page"{% endif %} href="{{ url_for('daftar') }}">Daftar</a></li>
-      {{ tautan_menu('masuk', 'Masuk') }}
+      {{ tautan_menu('konsultasi', 'Konsultasi', 'atur') }}
+      {{ tautan_menu('produk', 'Produk', 'kotak') }}
+      <li><a class="menu__cta"{% if request.endpoint == 'daftar' %} aria-current="page"{% endif %} href="{{ url_for('daftar') }}">{{ ikon('panah-kanan', 'ikon--kecil') }}Daftar</a></li>
+      {{ tautan_menu('masuk', 'Masuk', 'pengguna') }}
     {% else %}
-      {{ tautan_menu('produk', 'Produk') }}
-      {{ tautan_menu('tentang', 'Tentang') }}
-      {{ tautan_menu('masuk', 'Masuk') }}
-      <li><a class="menu__cta"{% if request.endpoint == 'daftar' %} aria-current="page"{% endif %} href="{{ url_for('daftar') }}">Daftar</a></li>
+      {{ tautan_menu('produk', 'Produk', 'kotak') }}
+      {{ tautan_menu('tentang', 'Tentang', 'info') }}
+      {{ tautan_menu('masuk', 'Masuk', 'pengguna') }}
+      <li><a class="menu__cta"{% if request.endpoint == 'daftar' %} aria-current="page"{% endif %} href="{{ url_for('daftar') }}">{{ ikon('panah-kanan', 'ikon--kecil') }}Daftar</a></li>
     {% endif %}
   </ul>
 {% endmacro %}
@@ -113,8 +113,8 @@
           <div class="admin-atas__kanan">
             <a class="admin-profil-pil admin-profil-pil--taut{% if tab_aktif == 'admin_profil' %} admin-profil-pil--aktif{% endif %}"
                href="{{ url_for('admin_profil') }}"{% if tab_aktif == 'admin_profil' %} aria-current="page"{% endif %}>
-              <span class="admin-profil-pil__titik" aria-hidden="true"></span>
-              <span>Admin: {{ admin.username }}</span>
+              <span class="admin-profil-pil__badge">Admin</span>
+              <span class="admin-profil-pil__nama">{{ admin.username }}</span>
             </a>
             <form method="post" action="{{ url_for('admin_logout') }}" class="admin-atas__keluar-hp">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

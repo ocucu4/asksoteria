@@ -373,6 +373,7 @@ main.wadah {
   text-decoration: none;
   font-size: var(--teks-15);
   font-weight: var(--berat-sedang);
+  white-space: nowrap;
   transition: background-color var(--cepat) ease, color var(--cepat) ease;
 }
 .menu__daftar a:hover,
@@ -396,6 +397,7 @@ main.wadah {
   font-weight: var(--berat-tebal);
   color: var(--hijau-900);
   padding-inline: var(--j-2);
+  white-space: nowrap;
 }
 .avatar-huruf {
   display: inline-grid;
@@ -709,18 +711,18 @@ main.wadah {
   padding: var(--j-7) max(var(--sisi-wadah), calc((100vw - var(--lebar-wadah)) / 2));
   background-color: var(--latar);
   background-image:
-    linear-gradient(90deg, rgba(252, 250, 245, .90) 0%, rgba(252, 250, 245, .78) 34%, rgba(252, 250, 245, .42) 58%, rgba(252, 250, 245, 0) 76%),
+    linear-gradient(90deg, rgba(252, 250, 245, .78) 0%, rgba(252, 250, 245, .50) 26%, rgba(252, 250, 245, .14) 48%, rgba(252, 250, 245, 0) 64%),
     url("img/hero.png");
   background-repeat: no-repeat;
   background-position: center right;
   background-size: cover;
   border-bottom: var(--garis-tipis) solid var(--garis);
 }
-/* Di layar sempit teks menutupi lebar penuh, jadi scrim diperkuat agar tetap terbaca. */
-@media (max-width: 900px) {
+/* Hanya di ponsel kecil teks menutupi lebar penuh, jadi scrim sedikit diperkuat agar tetap terbaca. */
+@media (max-width: 430px) {
   .hero {
     background-image:
-      linear-gradient(90deg, rgba(252, 250, 245, .97) 0%, rgba(252, 250, 245, .94) 52%, rgba(252, 250, 245, .72) 78%, rgba(252, 250, 245, .38) 100%),
+      linear-gradient(90deg, rgba(252, 250, 245, .84) 0%, rgba(252, 250, 245, .58) 34%, rgba(252, 250, 245, .22) 60%, rgba(252, 250, 245, 0) 78%),
       url("img/hero.png");
   }
 }
@@ -787,11 +789,12 @@ main.wadah {
   grid-area: ikon;
   display: inline-grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: var(--radius-kecil);
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
   color: var(--hijau-900);
 }
+.langkah__ikon .ikon { width: 26px; height: 26px; }
 .langkah__ikon--1 { background: var(--mint); }
 .langkah__ikon--2 { background: var(--kuning); }
 .langkah__ikon--3 { background: var(--lime); }
@@ -810,6 +813,98 @@ main.wadah {
   font-size: 17px;
   font-weight: var(--berat-tebal);
   color: var(--hijau-900);
+}
+
+/* ==========================================================================
+   Layar "Menganalisis" (konsultasi) — cincin progres "Anillo" (moxen.cl),
+   disesuaikan dengan warna brand. anillo.js membaca --an-tinta/-carril/-brillo.
+   ========================================================================== */
+.loader-analisa {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: none;
+  place-items: center;
+  padding: var(--j-6);
+  background: rgba(252, 250, 245, .94);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.loader-analisa.is-tampil { display: grid; }
+.loader-analisa__isi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--j-6);
+  text-align: center;
+}
+.loader-analisa__status {
+  margin: 0;
+  display: grid;
+  font-size: .8rem;
+  font-weight: var(--berat-tebal);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--teks-redup);
+}
+.loader-analisa__status span {
+  grid-area: 1 / 1;
+  transition: opacity .3s, translate .45s var(--an-curva);
+}
+.loader-analisa__status span:last-child { opacity: 0; translate: 0 .6em; color: var(--hijau-900); }
+.loader-analisa:has(.is-listo) .loader-analisa__status span:first-child { opacity: 0; translate: 0 -.6em; }
+.loader-analisa:has(.is-listo) .loader-analisa__status span:last-child { opacity: 1; translate: 0 0; }
+
+.an-anillo {
+  position: relative;
+  width: var(--an-tam);
+  height: var(--an-tam);
+  --an-tam: min(240px, 62vw);
+  --an-tinta: 26, 51, 0;        /* #1A3300 (hijau-900) */
+  --an-carril: .10;
+  --an-brillo: .18;
+  --an-curva: cubic-bezier(.22, 1, .36, 1);
+  color: var(--hijau-900);
+}
+.an-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.an-centro { position: absolute; inset: 0; display: grid; place-items: center; }
+.an-cifra, .an-tilde { grid-area: 1 / 1; }
+.an-cifra {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  font-family: var(--font-judul);
+  font-size: calc(var(--an-tam) * .25);
+  font-weight: 600;
+  letter-spacing: -.05em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--hijau-900);
+  transition: opacity .35s, transform .6s var(--an-curva);
+}
+[data-anillo-numero] { display: flex; height: 1em; overflow: hidden; }
+.an-columna { display: flex; flex-direction: column; will-change: transform; }
+.an-columna span { height: 1em; }
+.an-cifra small { font-size: .32em; margin: .14em 0 0 .08em; letter-spacing: 0; color: var(--teks-redup); }
+.an-tilde {
+  width: 38%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--hijau-900);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.an-tilde path { stroke-dasharray: 60; stroke-dashoffset: 60; transition: stroke-dashoffset .2s; }
+.is-listo .an-cifra { opacity: 0; transform: translateY(-18%) scale(.9); }
+.is-listo .an-tilde path { stroke-dashoffset: 0; transition: stroke-dashoffset .55s var(--an-curva) .2s; }
+.is-listo .an-lienzo { animation: an-late .8s var(--an-curva); }
+@keyframes an-late { 35% { transform: scale(1.04); } }
+.an-eco { position: absolute; inset: 9%; border-radius: 50%; border: 1px solid rgba(26, 51, 0, .35); opacity: 0; pointer-events: none; }
+.is-listo .an-eco { animation: an-eco 1.2s cubic-bezier(.2, .7, .3, 1); }
+@keyframes an-eco { from { opacity: .8; transform: scale(.98); } to { opacity: 0; transform: scale(1.4); } }
+@media (prefers-reduced-motion: reduce) {
+  .is-listo .an-lienzo, .is-listo .an-eco { animation: none; }
 }
 
 /* ==========================================================================
@@ -1843,20 +1938,25 @@ body.badan-admin {
   display: inline-flex;
   align-items: center;
   gap: var(--j-2);
-  padding: 5px 12px 5px 6px;
+  padding: 4px 12px 4px 5px;
   border-radius: var(--radius-chip);
   background: var(--permukaan-redup);
   color: var(--hijau-900);
   font-size: var(--teks-14);
   font-weight: var(--berat-tebal);
 }
-.admin-profil-pil__titik {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-chip);
-  background: var(--mint);
+.admin-profil-pil__badge {
   flex: none;
+  padding: 3px 9px;
+  border-radius: var(--radius-chip);
+  background: var(--hijau-900);
+  color: #FFFFFF;
+  font-size: var(--teks-12);
+  font-weight: var(--berat-tebal);
+  text-transform: uppercase;
+  letter-spacing: var(--spasi-label);
 }
+.admin-profil-pil__nama { font-weight: var(--berat-tebal); }
 .admin-profil-pil--taut {
   text-decoration: none;
   transition: background var(--transisi, 0.15s) ease;
@@ -1881,6 +1981,19 @@ body.badan-admin {
   gap: var(--j-3);
 }
 .admin-bar-aksi__sub { font-size: var(--teks-15); color: var(--teks); }
+
+/* Halaman Profil admin: dua kartu berdampingan, menumpuk saat layar sempit */
+.admin-profil-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+/* Kartu sudah setengah lebar, jadi semua input di dalamnya penuh satu kolom. */
+.admin-profil-grid .form-akun__grid { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 600px) {
+  .admin-profil-grid { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Tab navigasi admin (terlihat di mobile/tablet dan tetap tersedia untuk akses cepat) */
 .tab-admin { border-bottom: var(--garis-tipis) solid var(--garis); }
@@ -2370,4 +2483,11 @@ button.dash-grafik__chip:focus-visible { outline: var(--garis-fokus) solid var(-
 @media (min-width: 1080px) {
   .dash-atas { grid-template-columns: 1.1fr 1fr; }
   .dash-bawah { grid-template-columns: 1fr 290px; }
+}
+
+/* Lebar sedang (768-979px): menu member/publik yang panjang dibiarkan pakai
+   menu hamburger agar tidak berdesakan di satu baris. */
+@media (min-width: 768px) and (max-width: 979px) {
+  .menu--lebar { display: none; }
+  .menu-hp { display: block; }
 }
