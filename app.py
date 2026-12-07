@@ -14,6 +14,7 @@ from pathlib import Path
 from flask import (Flask, abort, current_app, flash, g, redirect, render_template, request,
                    session, url_for)
 from itsdangerous import BadSignature, URLSafeTimedSerializer
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import cf
@@ -853,9 +854,17 @@ def create_app(config=None):
         URL_DASAR=os.environ.get("ASK_SOTERIA_URL", "").strip(),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        # Cookie sesi hanya lewat HTTPS; diaktifkan di server (ASK_SOTERIA_SECURE=1),
+        # dibiarkan mati saat pengembangan agar http://127.0.0.1 tetap bisa login.
+        SESSION_COOKIE_SECURE=os.environ.get("ASK_SOTERIA_SECURE") == "1",
     )
     if config:
         app.config.update(config)
+    # Di belakang reverse proxy (mis. PythonAnywhere): percayai satu lapis header
+    # X-Forwarded-* agar deteksi HTTPS dan tautan absolut benar. Hanya bila diminta
+    # lewat ASK_SOTERIA_PROXY=1, supaya tidak memercayai header palsu saat lokal.
+    if os.environ.get("ASK_SOTERIA_PROXY") == "1":
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     db.init_app(app)
 
     app.add_template_filter(format_cf, "cf")
