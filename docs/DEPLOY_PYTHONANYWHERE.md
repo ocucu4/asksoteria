@@ -125,10 +125,16 @@ Lalu klik **Reload** di tab Web.
 
 ## Catatan untuk demo
 
-- **Email reset kata sandi** kemungkinan tidak terkirim di paket gratis
-  (koneksi keluar dibatasi). Tidak masalah untuk demo — dosen cukup login
-  dengan akun yang sudah disiapkan. Untuk email sungguhan, atur
+- **Email reset kata sandi (keterbatasan demo).** Fitur reset kata sandi sudah
+  diimplementasikan sepenuhnya (token sekali-pakai, pesan anti-enumerasi) dan
+  lulus pengujian otomatis. Namun pada demo di PythonAnywhere paket gratis,
+  pengiriman email **tidak diaktifkan** karena paket gratis membatasi koneksi
+  keluar (SMTP) dan `ASK_SOTERIA_SMTP_*` tidak diatur. Akibatnya, saat pengguna
+  meminta reset, halaman tetap menampilkan pesan konfirmasi yang benar, tetapi
+  email tidak benar-benar terkirim dan tautan reset hanya dicetak ke log server.
+  Ini adalah batasan hosting, bukan bug. Untuk email sungguhan, atur
   `ASK_SOTERIA_SMTP_*` di berkas WSGI dan gunakan paket berbayar.
+  Untuk demo ke dosen, cukup login dengan akun yang sudah disiapkan.
 - **Jika halaman error**, lihat **Error log** di tab Web (tautannya ada di sana).
 - **Data demo:** 11 produk + aturan terisi otomatis dari langkah 2. Kamu bisa
   mendaftarkan beberapa akun member contoh lewat halaman Daftar agar dosen
