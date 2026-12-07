@@ -111,10 +111,11 @@
             <h1 class="admin-atas__h1">{% block judul_admin %}Admin{% endblock %}</h1>
           </div>
           <div class="admin-atas__kanan">
-            <div class="admin-profil-pil">
+            <a class="admin-profil-pil admin-profil-pil--taut{% if tab_aktif == 'admin_profil' %} admin-profil-pil--aktif{% endif %}"
+               href="{{ url_for('admin_profil') }}"{% if tab_aktif == 'admin_profil' %} aria-current="page"{% endif %}>
               <span class="admin-profil-pil__titik" aria-hidden="true"></span>
               <span>Admin: {{ admin.username }}</span>
-            </div>
+            </a>
             <form method="post" action="{{ url_for('admin_logout') }}" class="admin-atas__keluar-hp">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit" class="admin-ikon-bulat" title="Keluar admin" aria-label="Keluar admin">{{ ikon('keluar', 'ikon--kecil') }}</button>

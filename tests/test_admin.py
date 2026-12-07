@@ -555,7 +555,7 @@ def test_skenario_32_tanpa_login_admin_diarahkan(client, jadi_member, data_konsu
 def test_semua_halaman_admin_terbuka_untuk_admin(client, jadi_admin, data_konsultasi):
     jadi_admin()
     for alamat in ("/admin", "/admin/produk", "/admin/kebutuhan", "/admin/aturan",
-                   "/admin/riwayat", "/admin/member"):
+                   "/admin/riwayat", "/admin/member", "/admin/profil"):
         resp = client.get(alamat)
         assert resp.status_code == 200, alamat
         teks = resp.get_data(as_text=True)
@@ -649,6 +649,104 @@ def test_admin_member_detail_butuh_admin(client):
 def test_admin_member_detail_404(client, jadi_admin):
     jadi_admin()
     assert client.get("/admin/member/9999").status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Profil admin (ubah username & kata sandi)
+# ---------------------------------------------------------------------------
+
+def test_admin_profil_butuh_admin(client):
+    assert client.get("/admin/profil").headers["Location"].endswith("/admin/login")
+
+
+def test_admin_profil_tampil(client, jadi_admin):
+    jadi_admin()
+    resp = client.get("/admin/profil")
+    assert resp.status_code == 200
+    teks = resp.get_data(as_text=True)
+    assert "Ubah username" in teks
+    assert "Ubah kata sandi" in teks
+    assert "pemilik" in teks
+
+
+def test_admin_ubah_username_berhasil(client, jadi_admin, sql):
+    jadi_admin()
+    resp = client.post("/admin/profil",
+                       data={"username": "pemilik_baru", "sandi_konfirmasi": "sandiAdmin1"})
+    assert resp.status_code == 302
+    assert sql("SELECT username FROM admin")[0][0] == "pemilik_baru"
+
+
+def test_admin_ubah_username_sandi_salah_ditolak(client, jadi_admin, sql):
+    jadi_admin()
+    resp = client.post("/admin/profil",
+                       data={"username": "pemilik_baru", "sandi_konfirmasi": "salah"})
+    assert resp.status_code == 400
+    assert "Kata sandi salah" in resp.get_data(as_text=True)
+    assert sql("SELECT username FROM admin")[0][0] == "pemilik"
+
+
+@pytest.mark.parametrize("username_baru", ["ab", "nama salah", "a" * 31])
+def test_admin_ubah_username_tidak_valid_ditolak(client, jadi_admin, sql, username_baru):
+    jadi_admin()
+    resp = client.post("/admin/profil",
+                       data={"username": username_baru, "sandi_konfirmasi": "sandiAdmin1"})
+    assert resp.status_code == 400
+    assert sql("SELECT username FROM admin")[0][0] == "pemilik"
+
+
+def test_admin_ubah_username_sudah_dipakai_ditolak(app, client, jadi_admin, sql):
+    db.simpan_admin(app.config["DATABASE"], "pegawai", "sandiAdmin2")
+    jadi_admin()   # login sebagai "pemilik"
+    resp = client.post("/admin/profil",
+                       data={"username": "pegawai", "sandi_konfirmasi": "sandiAdmin1"})
+    assert resp.status_code == 400
+    assert "sudah dipakai" in resp.get_data(as_text=True)
+    assert sorted(r[0] for r in sql("SELECT username FROM admin")) == ["pegawai", "pemilik"]
+
+
+def test_admin_ubah_username_tanpa_csrf_ditolak(client, jadi_admin, sql):
+    jadi_admin()
+    resp = client.post("/admin/profil", csrf=False,
+                       data={"username": "pemilik_baru", "sandi_konfirmasi": "sandiAdmin1"})
+    assert resp.status_code == 403
+    assert sql("SELECT username FROM admin")[0][0] == "pemilik"
+
+
+def test_admin_ganti_sandi_berhasil(client, jadi_admin):
+    jadi_admin()
+    resp = client.post("/admin/profil/sandi",
+                       data={"sandi_lama": "sandiAdmin1",
+                             "password": "sandiBaru22", "konfirmasi": "sandiBaru22"})
+    assert resp.status_code == 302
+    client.post("/admin/logout")
+    masuk = client.post("/admin/login",
+                        data={"username": "pemilik", "password": "sandiBaru22"})
+    assert masuk.status_code == 302
+    assert masuk.headers["Location"].endswith("/admin")
+
+
+def test_admin_ganti_sandi_lama_salah_ditolak(client, jadi_admin):
+    jadi_admin()
+    resp = client.post("/admin/profil/sandi",
+                       data={"sandi_lama": "salah",
+                             "password": "sandiBaru22", "konfirmasi": "sandiBaru22"})
+    assert resp.status_code == 302
+    # Kata sandi lama harus tetap berlaku.
+    client.post("/admin/logout")
+    assert client.post("/admin/login",
+                       data={"username": "pemilik", "password": "sandiAdmin1"}).status_code == 302
+
+
+def test_admin_ganti_sandi_baru_tidak_sama_ditolak(client, jadi_admin):
+    jadi_admin()
+    resp = client.post("/admin/profil/sandi",
+                       data={"sandi_lama": "sandiAdmin1",
+                             "password": "sandiBaru22", "konfirmasi": "beda12345"})
+    assert resp.status_code == 302
+    client.post("/admin/logout")
+    assert client.post("/admin/login",
+                       data={"username": "pemilik", "password": "sandiAdmin1"}).status_code == 302
 
 
 def test_dashboard_menyuntikkan_data_grafik_json(client, jadi_admin, sql):

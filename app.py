@@ -1453,6 +1453,73 @@ def create_app(config=None):
         return render_template("admin/detail_member.html", m=m, konsultasi=konsultasi,
                                tab_aktif="admin_member")
 
+    @app.get("/admin/profil")
+    @admin_required
+    def admin_profil():
+        """Profil admin: ubah username atau kata sandi akun admin sendiri."""
+        return render_template("admin/profil.html", akun=g.admin, isian={}, galat={},
+                               tab_aktif="admin_profil")
+
+    @app.post("/admin/profil")
+    @admin_required
+    def admin_profil_simpan():
+        """Ubah username admin; dikonfirmasi dengan kata sandi saat ini."""
+        conn = db.get_db()
+        username_baru = request.form.get("username", "").strip()
+        sandi = request.form.get("sandi_konfirmasi", "")
+        galat = {}
+        hash_akun = conn.execute(
+            "SELECT password_hash FROM admin WHERE id_admin = ?",
+            (g.admin["id_admin"],)).fetchone()["password_hash"]
+
+        if not POLA_USERNAME.fullmatch(username_baru):
+            galat["username"] = ("Username 4-30 karakter, hanya huruf, angka, titik, "
+                                 "atau garis bawah.")
+        elif conn.execute(
+                "SELECT 1 FROM admin WHERE lower(username) = lower(?) AND id_admin != ?",
+                (username_baru, g.admin["id_admin"])).fetchone():
+            galat["username"] = "Username sudah dipakai."
+        if not check_password_hash(hash_akun, sandi):
+            galat["sandi_konfirmasi"] = "Kata sandi salah."
+
+        if not galat:
+            try:
+                with conn:
+                    conn.execute("UPDATE admin SET username = ? WHERE id_admin = ?",
+                                 (username_baru, g.admin["id_admin"]))
+            except sqlite3.IntegrityError:
+                # Username terpakai di antara pemeriksaan dan penyimpanan.
+                galat["username"] = "Username sudah dipakai."
+            else:
+                flash("Username admin berhasil diperbarui.", "berhasil")
+                return redirect(url_for("admin_profil"))
+        isian = {"username": username_baru}
+        return render_template("admin/profil.html", akun=g.admin, isian=isian,
+                               galat=galat, tab_aktif="admin_profil"), 400
+
+    @app.post("/admin/profil/sandi")
+    @admin_required
+    def admin_profil_sandi():
+        """Ubah kata sandi admin: perlu kata sandi lama, lalu kata sandi baru dua kali."""
+        conn = db.get_db()
+        hash_lama = conn.execute(
+            "SELECT password_hash FROM admin WHERE id_admin = ?",
+            (g.admin["id_admin"],)).fetchone()["password_hash"]
+        if not check_password_hash(hash_lama, request.form.get("sandi_lama", "")):
+            flash("Kata sandi saat ini salah.", "galat")
+            return redirect(url_for("admin_profil"))
+        pesan = periksa_sandi(request.form.get("password", ""),
+                              request.form.get("konfirmasi", ""))
+        if pesan:
+            flash(pesan, "galat")
+            return redirect(url_for("admin_profil"))
+        with conn:
+            conn.execute("UPDATE admin SET password_hash = ? WHERE id_admin = ?",
+                         (generate_password_hash(request.form["password"]),
+                          g.admin["id_admin"]))
+        flash("Kata sandi admin berhasil diubah.", "berhasil")
+        return redirect(url_for("admin_profil"))
+
     @app.get("/riwayat")
     @member_required
     def riwayat():
